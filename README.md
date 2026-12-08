@@ -4,13 +4,14 @@ An original nation-warfare strategy game built with **Godot 4**.
 
 ## Current build
 
-Playable local campaign prototype:
+Playable local prototype with two core modes:
 - Dark military command interface and six selectable nations
+- Hex-grid Territory Wars preview with adjacent neutral/rival tile capture and simulated rival expansion
 - Stylized tactical world map
 - Territory campaign screen with six strategic regions
 - Capital ownership assigned to the selected nation
 - Attack / capture flow for unclaimed regions
-- Turn-based local combat with three weapon classes and ammunition limits
+- Six-commander turn-based battle-royale practice match with selectable opponents, three weapon slots, ammunition, shields, medkits, elimination rewards and local AI
 - Basic enemy counterattack AI, defend action, victory and defeat states
 - Resource rewards when a territory is captured, with a nation-specific bonus for Brazil
 - Six nation doctrines with combat and deployment bonuses
@@ -29,7 +30,7 @@ Playable local campaign prototype:
 
 ## Current limitations
 
-This is still an early offline prototype. The map is schematic, not a geographically accurate political map. Combat is turn-based UI combat rather than real-time troop simulation. Territory ownership and upgrades are local to the device; there is no online synchronization, accounts, matchmaking, server-authoritative combat, alliances, ads, purchases, or Android export build yet.
+This is still an early offline prototype. Battle Royale opponents are local practice AI, not real players. Hex territory ownership in the browser preview is local demo state. There is no online synchronization, accounts, real matchmaking, server-authoritative combat, global leaderboards, alliances, ads, purchases, or Android export build yet.
 
 ## Roadmap
 
