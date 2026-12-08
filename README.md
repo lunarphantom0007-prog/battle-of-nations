@@ -1,56 +1,40 @@
 # Geo Battle
 
-An original nation-warfare strategy game built with **Godot 4**, with a browser preview hosted on GitHub Pages.
+An Android-first nation warfare strategy game built with Godot 4. The native app is the primary product; the old desktop-style browser prototype has been retired.
 
-## Current build
+## Current direction
 
-- Six selectable nations and nation doctrines
-- Six-commander local practice battle with AI opponents
-- Weapon unlocks, ammunition, shields, medkits, commander XP and progression
-- Hex-grid Territory Wars with local capture and simulated rival expansion
-- Local campaign save and browser preview progress
-- **Online Multiplayer (new):** private room codes, 2–6 real players, live WebSocket room state, server-authoritative turn order, attacks, shields, medkits and eliminations
-- GitHub Actions workflows for Godot validation, Pages preview and multiplayer server deployment
+The game is being rebuilt around the core loop of nation warfare, with original code, visuals, balancing and presentation:
 
-## Run the game
+- Choose a nation and represent its flag in the World War arena.
+- Online turn-based battles for up to six real players.
+- Select enemy commanders and use rifle, sniper or artillery attacks.
+- Shield and medkit support actions.
+- Nation identity, military upgrades, commander progression and battle history.
+- Nation diplomacy, global rankings and deeper progression are planned next.
+
+## Native Android project
 
 1. Install Godot 4.4 or later.
-2. Clone this repository.
-3. Import the folder containing `project.godot`.
-4. Press **F6** to run the main scene, or **F5** to run the project.
+2. Clone this repository and import project.godot.
+3. Run the main scene. The current UI is portrait-first and touch-oriented.
+4. Android APK export presets and release signing still need to be configured.
 
-The browser preview is available through GitHub Pages:
-https://lunarphantom0007-prog.github.io/battle-of-nations/
+## Online server
 
-## Enable online multiplayer (free tier)
+The multiplayer server uses Cloudflare Workers + Durable Objects. It supports private room codes, 2–6 connected players, host-started matches, server-validated turn ownership, attacks, shields, medkits and eliminations.
 
-The game code, server code and deployment workflow are stored in this GitHub repository. GitHub Pages itself is static hosting, so the real-time room server runs on **Cloudflare Workers + SQLite-backed Durable Objects**. Cloudflare currently offers a free Workers plan and Durable Objects have included free-tier quotas; operations can stop working if free limits are exceeded. Check the official limits and pricing before public launch:
-- https://developers.cloudflare.com/workers/platform/limits/
-- https://developers.cloudflare.com/workers/platform/pricing/
+The native Android client now connects to the deployed Worker directly using Godot's WebSocketPeer. The browser dashboard has been removed from the project preview.
 
-One-time setup required:
+Worker endpoint: wss://geo-battle-multiplayer.lunarphantom101.workers.dev/room/ROOMCODE
 
-1. Create a free Cloudflare account and open **Workers & Pages**.
-2. In Cloudflare, create an API token with permission to deploy Workers and copy your Account ID.
-3. In this GitHub repository, open **Settings → Secrets and variables → Actions**.
-4. Add repository secrets named exactly:
-   - `CLOUDFLARE_API_TOKEN`
-   - `CLOUDFLARE_ACCOUNT_ID`
-5. Push a change under `server/` (or manually run **Deploy multiplayer server** in the Actions tab).
-6. After the workflow succeeds, Cloudflare will show a Worker URL similar to `https://geo-battle-multiplayer.<your-subdomain>.workers.dev`.
-7. Open the GitHub Pages game, select **Online Multiplayer**, paste that Worker URL, save it, then create a room. Share the room code with friends.
+## Honest current limitations
 
-No database SQL, Supabase project, API key in the browser, or paid subscription is required for the initial free-tier setup. Never put the Cloudflare API token in game code or commit it to the repository.
+- The currently selectable nation roster is an initial six-nation set, not yet the complete real-world country list.
+- Native online room connection and battle UI are implemented but still need testing on physical Android devices.
+- Global accounts, persistent online profiles, diplomacy, ranked matchmaking, chat and worldwide leaderboards are not implemented yet.
+- No signed release APK is published yet.
 
-## Online multiplayer scope and limitations
+## Development
 
-- Private room codes; up to six real connected players per room.
-- The server validates turn ownership, target, weapon ammunition and support actions.
-- A room needs at least two real players before the host can start.
-- This is an early prototype: no user accounts, persistent profiles, ranked matchmaking, anti-cheat, reconnect recovery, global leaderboards, chat moderation or cross-device save yet.
-- The online browser mode is separate from the native Godot battle scene; Android integration and device testing are still pending.
-- Free-tier quotas are not unlimited and can be exhausted; check Cloudflare usage before sharing widely.
-
-## License
-
-Original project code is released under the MIT License. Third-party assets and services, if added later, retain their own licenses and attributions.
+Game source, tests, CI and Android work remain in GitHub. Cloudflare is used only for real-time multiplayer. The browser Pages URL is now a project landing page, not the game itself.
