@@ -385,6 +385,7 @@ func show_nation() -> void:
 	content.add_child(list)
 	search.text_changed.connect(func(query: String): _render_nation_rows(list, query))
 	_render_nation_rows(list, "")
+	content.add_child(_button("BACK TO WORLD WAR", func(): _navigate("war"), true))
 
 func _render_nation_rows(list: VBoxContainer, query: String) -> void:
 	for child in list.get_children():
@@ -409,7 +410,6 @@ func _render_nation_rows(list: VBoxContainer, query: String) -> void:
 		list.add_child(panel)
 	if list.get_child_count() == 0:
 		list.add_child(_label("No country found.", 11, MUTED))
-	content.add_child(_button("BACK TO WORLD WAR", func(): _navigate("war"), true))
 
 func _choose_nation(nation: Dictionary) -> void:
 	GameState.select_nation(nation)
