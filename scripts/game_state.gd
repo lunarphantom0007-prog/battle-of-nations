@@ -40,6 +40,8 @@ var ammo := {"rifle": 99, "sniper": 5, "artillery": 3}
 var turn_number := 1
 var wins := 0
 var losses := 0
+var commander_xp := 0
+var commander_level := 1
 var battle_over := false
 var last_message := "Choose your nation and prepare for battle."
 
@@ -70,6 +72,8 @@ func _load_progress() -> void:
 		return
 	wins = int(save.get_value("profile", "wins", 0))
 	losses = int(save.get_value("profile", "losses", 0))
+	commander_xp = int(save.get_value("profile", "commander_xp", 0))
+	commander_level = int(save.get_value("profile", "commander_level", 1))
 	resources = int(save.get_value("profile", "resources", 500))
 	campaign_turn = int(save.get_value("campaign", "turn", 1))
 	mission_rewards_claimed = save.get_value("campaign", "mission_rewards_claimed", {})
@@ -90,6 +94,8 @@ func _save_progress() -> void:
 	var save := ConfigFile.new()
 	save.set_value("profile", "wins", wins)
 	save.set_value("profile", "losses", losses)
+	save.set_value("profile", "commander_xp", commander_xp)
+	save.set_value("profile", "commander_level", commander_level)
 	save.set_value("profile", "resources", resources)
 	save.set_value("campaign", "turn", campaign_turn)
 	save.set_value("campaign", "mission_rewards_claimed", mission_rewards_claimed)
@@ -175,6 +181,7 @@ func use_weapon(weapon_id: String) -> void:
 	if enemy_hp <= 0:
 		battle_over = true
 		wins += 1
+		_award_commander_xp(100)
 		_capture_target()
 		_save_progress()
 		last_message += " Victory. Objective secured."
@@ -219,8 +226,35 @@ func _enemy_turn(defending := false) -> void:
 	if player_hp <= 0:
 		battle_over = true
 		losses += 1
+		_award_commander_xp(25)
 		_save_progress()
 		last_message += " Your forces have been defeated."
+
+
+func xp_for_next_level() -> int:
+	return 250 + (commander_level - 1) * 100
+
+func commander_rank() -> String:
+	if commander_level >= 10:
+		return "SUPREME COMMANDER"
+	if commander_level >= 7:
+		return "FIELD MARSHAL"
+	if commander_level >= 4:
+		return "GENERAL"
+	if commander_level >= 2:
+		return "CAPTAIN"
+	return "RECRUIT"
+
+func _award_commander_xp(amount: int) -> void:
+	commander_xp += amount
+	var promoted := false
+	while commander_xp >= xp_for_next_level():
+		commander_xp -= xp_for_next_level()
+		commander_level += 1
+		promoted = true
+	if promoted:
+		last_message += " PROMOTION: Commander rank advanced to %s." % commander_rank()
+	_save_progress()
 
 func state_summary() -> String:
 	if selected_nation.is_empty():
