@@ -26,7 +26,7 @@ export default {
 };
 
 export class BattleRoom {
-  constructor(ctx, env) { this.ctx = ctx; this.env = env; }
+  constructor(ctx, env) { this.ctx = ctx; this.env = env; this.joinQueue = Promise.resolve(); }
   async fetch(request) {
     const pair = new WebSocketPair();
     const client = pair[0], server = pair[1];
@@ -47,6 +47,11 @@ export class BattleRoom {
     if (msg.type === "leave") ws.close(1000, "Player left");
   }
   async join(ws, attachment, msg) {
+    const operation = this.joinQueue.then(() => this.performJoin(ws, attachment, msg));
+    this.joinQueue = operation.catch(() => {});
+    return operation;
+  }
+  async performJoin(ws, attachment, msg) {
     const sockets = this.ctx.getWebSockets();
     const players = sockets.map(s => s.deserializeAttachment() || {}).filter(p => p.playerId);
     if (players.some(p => p.playerId === String(msg.playerId || ""))) {
