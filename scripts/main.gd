@@ -51,6 +51,16 @@ func _build_shell() -> void:
 	status.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	top.add_child(status)
 
+	var commander_avatar := Label.new()
+	commander_avatar.text = "GF"
+	commander_avatar.custom_minimum_size = Vector2(42, 42)
+	commander_avatar.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	commander_avatar.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	commander_avatar.add_theme_font_size_override("font_size", 13)
+	commander_avatar.add_theme_color_override("font_color", ACCENT)
+	commander_avatar.add_theme_stylebox_override("normal", _panel_style(PANEL_ALT, ACCENT))
+	top.add_child(commander_avatar)
+
 	var rule := ColorRect.new()
 	rule.color = LINE
 	rule.custom_minimum_size.y = 1
