@@ -235,6 +235,82 @@ func _combatant_card(title: String, flag_text: String, avatar_text: String, hp: 
 	stack.add_child(_label("HP  %d / %d" % [hp, max_hp], 10, GREEN if hp > max_hp * 0.35 else RED))
 	return panel
 
+func _build_battlefield_visual() -> Control:
+	var field := Control.new()
+	field.custom_minimum_size = Vector2(0, 250)
+	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var ground := ColorRect.new()
+	ground.color = Color("#182c2c")
+	ground.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	field.add_child(ground)
+	var horizon := ColorRect.new()
+	horizon.color = Color("#263b36")
+	horizon.position = Vector2(0, 142)
+	horizon.size = Vector2(720, 108)
+	field.add_child(horizon)
+	for i in range(7):
+		var trench := ColorRect.new()
+		trench.color = Color("#31463b")
+		trench.position = Vector2(float(i) * 112.0, 175 + float(i % 2) * 17.0)
+		trench.size = Vector2(64, 5)
+		field.add_child(trench)
+	var left_flag := Label.new()
+	left_flag.text = str(selected_nation.get("flag", "🌐")) + " YOUR FORCES"
+	left_flag.position = Vector2(14, 8)
+	left_flag.add_theme_font_size_override("font_size", 12)
+	left_flag.add_theme_color_override("font_color", GOLD)
+	field.add_child(left_flag)
+	var right_flag := Label.new()
+	right_flag.text = "ENEMY FORCES 🏴"
+	right_flag.position = Vector2(520, 8)
+	right_flag.add_theme_font_size_override("font_size", 12)
+	right_flag.add_theme_color_override("font_color", RED)
+	field.add_child(right_flag)
+	var commander := Label.new()
+	commander.text = _avatar_emoji()
+	commander.position = Vector2(18, 54)
+	commander.add_theme_font_size_override("font_size", 38)
+	field.add_child(commander)
+	var enemy_commander := Label.new()
+	enemy_commander.text = "🤖"
+	enemy_commander.position = Vector2(648, 54)
+	enemy_commander.add_theme_font_size_override("font_size", 38)
+	field.add_child(enemy_commander)
+	for i in range(4):
+		var friendly := Label.new()
+		friendly.text = "🪖" if i != 3 else "🧑‍✈️"
+		friendly.position = Vector2(78.0 + float(i) * 54.0, 112.0 + float(i % 2) * 30.0)
+		friendly.add_theme_font_size_override("font_size", 31)
+		field.add_child(friendly)
+		var friend_gun := Label.new()
+		friend_gun.text = "🔫"
+		friend_gun.position = friendly.position + Vector2(8, 28)
+		friend_gun.add_theme_font_size_override("font_size", 17)
+		field.add_child(friend_gun)
+		var hostile := Label.new()
+		hostile.text = "🪖" if i != 3 else "💂"
+		hostile.position = Vector2(425.0 + float(i) * 54.0, 112.0 + float((i + 1) % 2) * 30.0)
+		hostile.add_theme_font_size_override("font_size", 31)
+		field.add_child(hostile)
+		var hostile_gun := Label.new()
+		hostile_gun.text = "🔫"
+		hostile_gun.position = hostile.position + Vector2(8, 28)
+		hostile_gun.add_theme_font_size_override("font_size", 17)
+		field.add_child(hostile_gun)
+		var move := create_tween().set_loops()
+		move.tween_property(friendly, "position:x", friendly.position.x + 13.0, 0.7).set_trans(Tween.TRANS_SINE)
+		move.tween_property(friendly, "position:x", friendly.position.x, 0.7).set_trans(Tween.TRANS_SINE)
+		var enemy_move := create_tween().set_loops()
+		enemy_move.tween_property(hostile, "position:x", hostile.position.x - 13.0, 0.7).set_trans(Tween.TRANS_SINE)
+		enemy_move.tween_property(hostile, "position:x", hostile.position.x, 0.7).set_trans(Tween.TRANS_SINE)
+	var center := Label.new()
+	center.text = "⚔  ACTIVE FRONTLINE  ⚔"
+	center.position = Vector2(250, 220)
+	center.add_theme_font_size_override("font_size", 11)
+	center.add_theme_color_override("font_color", GOLD)
+	field.add_child(center)
+	return field
+
 func show_war() -> void:
 	_clear()
 	_heading("GEO BATTLE  ·  WORLD WAR", "Choose your battle", "Select a mode. Territory conquest is not part of this game.")
@@ -288,6 +364,7 @@ func show_ai_battle() -> void:
 	battlefield.add_child(_combatant_card("YOUR COMMAND", chosen_flag, _avatar_emoji(), GameState.player_hp, GameState.max_player_hp(), true))
 	battlefield.add_child(_combatant_card("AI RIVAL", "🏴", "🤖", GameState.enemy_hp, GameState.enemy_max_hp, false))
 	content.add_child(battlefield)
+	content.add_child(_build_battlefield_visual())
 	content.add_child(_label(GameState.last_message, 11, MUTED))
 	if not GameState.battle_over:
 		content.add_child(_label("CHOOSE YOUR ATTACK", 10, GOLD))
@@ -441,7 +518,11 @@ func _play_sfx(kind: String) -> void:
 		var t := float(i) / float(stream.mix_rate)
 		var envelope := (1.0 - t / duration) * minf(1.0, t * 28.0)
 		var sweep := base_frequency * (1.0 - 0.35 * t / duration)
-		var sample := int(sin(TAU * sweep * t) * envelope * 15000.0)
+		var tone := sin(TAU * sweep * t) * 0.34
+		var sub_boom := sin(TAU * (base_frequency * 0.42) * t) * 0.42
+		var crackle := randf_range(-1.0, 1.0) * (0.52 if kind in ["grenade", "airstrike", "nuke", "artillery"] else 0.12)
+		var transient := sin(TAU * (base_frequency * 3.1) * t) * exp(-t * 24.0) * 0.32
+		var sample := int(clampf((tone + sub_boom + crackle + transient) * envelope, -1.0, 1.0) * 17500.0)
 		bytes.encode_s16(i * 2, sample)
 	stream.data = bytes
 	player.stream = stream
