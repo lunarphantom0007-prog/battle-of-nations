@@ -35,6 +35,7 @@ var armour_upgrade := 0
 var selected_target_id := ""
 var player_hp := 100
 var enemy_hp := 100
+var enemy_max_hp := 100
 var ammo := {"rifle": 99, "sniper": 5, "artillery": 3}
 var turn_number := 1
 var wins := 0
@@ -126,7 +127,13 @@ func start_battle(target_id := "") -> void:
 	if not selected_nation.is_empty() and target_id != "":
 		selected_target_id = target_id
 	player_hp = max_player_hp()
-	enemy_hp = 100
+	var target_is_hostile := false
+	for territory in territories:
+		if str(territory.id) == target_id and str(territory.owner) != "" and not is_player_territory(territory):
+			target_is_hostile = true
+			break
+	enemy_max_hp = mini(160, 100 + (20 if target_is_hostile else 0) + int(campaign_turn / 3) * 5)
+	enemy_hp = enemy_max_hp
 	ammo = {"rifle": 99, "sniper": 5, "artillery": 3}
 	turn_number = 1
 	battle_over = false
@@ -192,7 +199,7 @@ func _enemy_turn(defending := false) -> void:
 	if battle_over:
 		return
 	turn_number += 1
-	var damage := randi_range(8, 16)
+	var damage := randi_range(8, 16) + int(campaign_turn / 5)
 	if defending:
 		damage = int(ceil(float(damage) * 0.4))
 	if str(selected_nation.get("id", "")) == "uk":
