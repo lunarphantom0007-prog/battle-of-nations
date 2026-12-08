@@ -26,7 +26,7 @@ function playSound(type){
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
   audioCtx=audioCtx||new AC();if(audioCtx.state==="suspended")audioCtx.resume();
   const now=audioCtx.currentTime;
-  const presets={attack:[[180,.10,"sawtooth"],[95,.16,"triangle"]],nuke:[[90,.30,"sawtooth"],[48,.42,"sine"]],shield:[[520,.10,"sine"],[760,.18,"sine"]],heal:[[440,.12,"sine"],[660,.16,"sine"],[880,.22,"sine"]],hit:[[130,.13,"square"]],select:[[440,.08,"sine"]],win:[[523,.13,"sine"],[659,.13,"sine"],[784,.22,"sine"],[1046,.30,"sine"]],lose:[[220,.18,"triangle"],[165,.28,"triangle"]]};
+  const presets={attack:[[180,.10,"sawtooth"],[95,.16,"triangle"]],nuke:[[90,.30,"sawtooth"],[48,.42,"sine"]],shield:[[520,.10,"sine"],[760,.18,"sine"]],heal:[[440,.12,"sine"],[660,.16,"sine"],[880,.22,"sine"]],medkit:[[440,.12,"sine"],[660,.16,"sine"],[880,.22,"sine"]],hit:[[130,.13,"square"]],select:[[440,.08,"sine"]],win:[[523,.13,"sine"],[659,.13,"sine"],[784,.22,"sine"],[1046,.30,"sine"]],lose:[[220,.18,"triangle"],[165,.28,"triangle"]]};
   (presets[type]||presets.select).forEach((tone,i)=>{const [freq,dur,wave]=tone,o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=wave;o.frequency.setValueAtTime(freq,now+i*.105);if(type==="nuke")o.frequency.exponentialRampToValueAtTime(Math.max(35,freq*.48),now+i*.105+dur);g.gain.setValueAtTime(.0001,now+i*.105);g.gain.exponentialRampToValueAtTime(type==="nuke"?.18:.075,now+i*.105+.012);g.gain.exponentialRampToValueAtTime(.0001,now+i*.105+dur);o.connect(g);g.connect(audioCtx.destination);o.start(now+i*.105);o.stop(now+i*.105+dur+.02)});
  }catch(e){}
 }
