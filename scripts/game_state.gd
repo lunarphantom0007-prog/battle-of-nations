@@ -17,7 +17,19 @@ const WEAPONS := [
 	{"id":"artillery","name":"ARTILLERY","damage":25,"ammo":3,"detail":"Heavy strike · scarce shells"}
 ]
 
+const STARTING_TERRITORIES := [
+	{"id":"capital","name":"HOME COMMAND","region":"National capital","income":0},
+	{"id":"north_atlantic","name":"NORTH ATLANTIC","region":"Oceanic logistics hub","income":80},
+	{"id":"western_europe","name":"WESTERN EUROPE","region":"Industrial corridor","income":120},
+	{"id":"north_africa","name":"NORTH AFRICA","region":"Desert supply route","income":90},
+	{"id":"south_asia","name":"SOUTH ASIA","region":"Trade and manpower hub","income":110},
+	{"id":"east_asia","name":"EAST ASIA","region":"Technology and shipping hub","income":130}
+]
+
 var selected_nation: Dictionary = {}
+var territories: Array[Dictionary] = []
+var resources := 500
+var selected_target_id := ""
 var player_hp := 100
 var enemy_hp := 100
 var ammo := {"rifle": 99, "sniper": 5, "artillery": 3}
@@ -30,7 +42,15 @@ var last_message := "Choose your nation and prepare for battle."
 const SAVE_PATH := "user://commander_profile.cfg"
 
 func _ready() -> void:
+	_reset_territories()
 	_load_progress()
+
+func _reset_territories() -> void:
+	territories.clear()
+	for item in STARTING_TERRITORIES:
+		var territory := item.duplicate(true)
+		territory["owner"] = ""
+		territories.append(territory)
 
 func _load_progress() -> void:
 	var save := ConfigFile.new()
@@ -38,33 +58,70 @@ func _load_progress() -> void:
 		return
 	wins = int(save.get_value("profile", "wins", 0))
 	losses = int(save.get_value("profile", "losses", 0))
+	resources = int(save.get_value("profile", "resources", 500))
 	var nation_id := str(save.get_value("profile", "nation_id", ""))
 	for nation in NATIONS:
 		if nation.id == nation_id:
 			selected_nation = nation
 			break
+	var saved_owners: Dictionary = save.get_value("campaign", "territory_owners", {})
+	for territory in territories:
+		territory["owner"] = str(saved_owners.get(territory.id, ""))
+	if not selected_nation.is_empty() and _territory_owner("capital") == "":
+		_set_territory_owner("capital", selected_nation.id)
 
 func _save_progress() -> void:
 	var save := ConfigFile.new()
 	save.set_value("profile", "wins", wins)
 	save.set_value("profile", "losses", losses)
+	save.set_value("profile", "resources", resources)
 	save.set_value("profile", "nation_id", str(selected_nation.get("id", "")))
+	var owners := {}
+	for territory in territories:
+		owners[territory.id] = territory.owner
+	save.set_value("campaign", "territory_owners", owners)
 	var error := save.save(SAVE_PATH)
 	if error != OK:
 		push_warning("Could not save commander profile: %s" % error)
 
 func select_nation(nation: Dictionary) -> void:
 	selected_nation = nation
+	if _territory_owner("capital") == "":
+		_set_territory_owner("capital", nation.id)
 	_save_progress()
 	state_changed.emit()
 
-func start_battle() -> void:
+func _set_territory_owner(territory_id: String, owner_id: String) -> void:
+	for territory in territories:
+		if territory.id == territory_id:
+			territory["owner"] = owner_id
+			return
+
+func _territory_owner(territory_id: String) -> String:
+	for territory in territories:
+		if territory.id == territory_id:
+			return str(territory.owner)
+	return ""
+
+func is_player_territory(territory: Dictionary) -> bool:
+	return not selected_nation.is_empty() and str(territory.owner) == str(selected_nation.id)
+
+func territory_status(territory: Dictionary) -> String:
+	if is_player_territory(territory):
+		return "CONTROLLED"
+	if str(territory.owner) == "":
+		return "UNCLAIMED"
+	return "HOSTILE"
+
+func start_battle(target_id := "") -> void:
+	if not selected_nation.is_empty() and target_id != "":
+		selected_target_id = target_id
 	player_hp = 100
 	enemy_hp = 100
 	ammo = {"rifle": 99, "sniper": 5, "artillery": 3}
 	turn_number = 1
 	battle_over = false
-	last_message = "Engagement started. Your move, Commander."
+	last_message = "Engagement started. Secure the objective, Commander."
 	state_changed.emit()
 
 func use_weapon(weapon_id: String) -> void:
@@ -86,11 +143,25 @@ func use_weapon(weapon_id: String) -> void:
 	if enemy_hp <= 0:
 		battle_over = true
 		wins += 1
+		_capture_target()
 		_save_progress()
-		last_message += " Victory is yours."
+		last_message += " Victory. Objective secured."
 	else:
 		_enemy_turn()
 	state_changed.emit()
+
+func _capture_target() -> void:
+	if selected_target_id == "":
+		return
+	var reward := 0
+	for territory in territories:
+		if territory.id == selected_target_id and not is_player_territory(territory):
+			territory["owner"] = selected_nation.id
+			reward = int(territory.income)
+			break
+	resources += reward
+	if reward > 0:
+		last_message += " Supply depot secured: +%d resources." % reward
 
 func defend() -> void:
 	if battle_over:
@@ -118,3 +189,10 @@ func state_summary() -> String:
 	if selected_nation.is_empty():
 		return "No nation selected"
 	return "%s %s" % [selected_nation.flag, selected_nation.name]
+
+func controlled_territory_count() -> int:
+	var count := 0
+	for territory in territories:
+		if is_player_territory(territory):
+			count += 1
+	return count
