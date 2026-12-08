@@ -281,8 +281,6 @@ func _build_battlefield_visual() -> Control:
 	for i in range(4):
 		if i < friendly_alive:
 			var friendly := Label.new()
-		if i < friendly_alive:
-			var friendly := Label.new()
 			friendly.text = "🪖" if i != 3 else "🧑‍✈️"
 			friendly.position = Vector2(78.0 + float(i) * 54.0, 112.0 + float(i % 2) * 30.0)
 			friendly.add_theme_font_size_override("font_size", 31)
