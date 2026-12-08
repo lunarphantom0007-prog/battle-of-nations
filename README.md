@@ -1,4 +1,4 @@
-# Battle of Nations
+# Geo Fast
 
 An original nation-warfare strategy game built with **Godot 4**.
 
