@@ -281,6 +281,7 @@ func show_campaign() -> void:
 	content.add_child(summary)
 	summary.add_child(_card("CONTROLLED", str(GameState.controlled_territory_count()), "TERRITORIES"))
 	summary.add_child(_card("SUPPLY RESOURCES", str(GameState.resources), "AVAILABLE BALANCE"))
+	summary.add_child(_card("CAMPAIGN TURN", str(GameState.campaign_turn), "STRATEGIC CYCLE"))
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 14)
@@ -303,7 +304,13 @@ func show_campaign() -> void:
 		action.disabled = owned
 		action.custom_minimum_size.x = 0
 		stack.add_child(action)
+	content.add_child(_button("ADVANCE CAMPAIGN TURN  →", _advance_campaign_turn, true))
+	content.add_child(_label("Controlled regions generate recurring supplies. Enemy raids occur every third campaign turn.", 11, MUTED))
 	content.add_child(_button("RETURN TO WORLD MAP", show_map))
+
+func _advance_campaign_turn() -> void:
+	GameState.advance_campaign_turn()
+	show_campaign()
 
 func show_armory() -> void:
 	_clear_content()
