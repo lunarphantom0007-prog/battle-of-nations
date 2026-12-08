@@ -30,6 +30,15 @@ jobs:
         uses: actions/configure-pages@v5
         with:
           enablement: true
+      - name: Validate browser preview JavaScript
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          html = Path("preview/index.html").read_text()
+          script = html.split("<script>", 1)[1].split("</script>", 1)[0]
+          Path("/tmp/geo-battle-preview.js").write_text(script)
+          PY
+          node --check /tmp/geo-battle-preview.js
       - name: Upload preview website
         uses: actions/upload-pages-artifact@v3
         with:
