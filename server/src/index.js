@@ -17,7 +17,7 @@ export default {
       "access-control-allow-headers": "content-type"
     }});
     if (url.pathname === "/health") return json({ ok: true, service: "Geo Battle multiplayer", protocol: 1 });
-    const match = url.pathname.match(/^\\/room\\/([A-Z0-9]{4,8})$/i);
+    const match = url.pathname.match(/^\/room\/([A-Z0-9]{4,8})$/i);
     if (!match) return json({ error: "Use /room/ROOMCODE" }, 404);
     if (request.headers.get("Upgrade") !== "websocket") return json({ error: "WebSocket upgrade required" }, 426);
     const id = env.BATTLE_ROOMS.idFromName(match[1].toUpperCase());
