@@ -2,39 +2,104 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#07111d">
-<title>Geo Battle — Play Preview</title>
+<meta name="theme-color" content="#d9eeee">
+<title>Geo Battle — Battle Arena Preview 01</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#050d16;color:#f3f6f8;font:14px/1.45 system-ui,Segoe UI,sans-serif;min-height:100vh;display:grid;place-items:center;padding:18px}.phone{width:min(100%,420px);min-height:760px;background:#091522;border:1px solid #294154;border-radius:28px;overflow:hidden;box-shadow:0 28px 90px #000b;display:flex;flex-direction:column}.top{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-bottom:1px solid #294154}.logo{font-weight:900;color:#edbd59;letter-spacing:1.5px}.online{font-size:10px;color:#63c89a}.screen{padding:22px 16px;flex:1}.eyebrow{font-size:10px;letter-spacing:1.8px;color:#edbd59;font-weight:800}.title{font-size:30px;font-weight:850;line-height:1.08;margin:8px 0}.muted{color:#91a6b7}.hero,.mode,.panel{border:1px solid #294154;background:linear-gradient(145deg,#142b3c,#101f2e);border-radius:14px;padding:16px;margin:16px 0}.hero{border-color:#a47d36}.hero strong{font-size:18px;display:block;margin:8px 0}.country{width:100%;padding:13px;border-radius:10px;background:#101f2e;color:#f3f6f8;border:1px solid #426078;font-weight:700;text-align:left}.mode{margin:12px 0}.mode h2{margin:5px 0;font-size:21px}.mode p{margin:5px 0 13px;color:#91a6b7}.btn{width:100%;padding:13px;border:0;border-radius:9px;background:#edbd59;color:#07111d;font-weight:900;cursor:pointer}.btn.alt{background:#172b3d;color:#f3f6f8;border:1px solid #426078}.btn:active{transform:scale(.99)}.bottom{border-top:1px solid #294154;padding:12px;display:flex;gap:8px}.bottom span{flex:1;text-align:center;color:#91a6b7;font-size:10px}.bottom b{display:block;color:#edbd59;font-size:16px}.bar{height:9px;background:#263c4e;border-radius:9px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:#63c89a}.stats{display:grid;grid-template-columns:1fr 1fr;gap:9px}.stat{padding:12px;border:1px solid #294154;border-radius:10px;background:#101f2e}.stat small{display:block;color:#91a6b7}.stat strong{font-size:22px}.actions{display:grid;gap:8px;margin-top:14px}.weapon{display:flex;justify-content:space-between;align-items:center;padding:12px;border:1px solid #294154;border-radius:9px;background:#14283a;color:#fff;cursor:pointer}.weapon small{color:#edbd59}.note{font-size:10px;color:#71889a;text-align:center;padding:0 16px 12px}.hidden{display:none}
+*{box-sizing:border-box}body{margin:0;background:#101c25;color:#17272b;font:14px/1.35 system-ui,Segoe UI,sans-serif;min-height:100vh;display:grid;place-items:center;padding:16px}
+.phone{width:min(100%,430px);height:min(900px,calc(100dvh - 32px));min-height:680px;background:#d8eeee;border:1px solid #6f9294;border-radius:30px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 24px 80px #0009}
+.top{height:58px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:#eaf5f3;border-bottom:1px solid #bdd3d1}
+.brand{font-size:16px;font-weight:950;letter-spacing:1.3px;color:#183d40}.topright{display:flex;gap:7px;align-items:center}.pill{background:#fff;border:1px solid #c5d8d5;border-radius:11px;padding:7px 10px;font-weight:850;font-size:12px}.iconbtn{width:38px;height:38px;border:0;border-radius:12px;background:#fff;font-size:20px}
+.arena{position:relative;flex:1;min-height:0;overflow:hidden;background-color:#d8eeee;background-image:radial-gradient(#b8d5d5 1px,transparent 1px),radial-gradient(#c6dfdf 1px,transparent 1px);background-size:27px 27px,43px 43px;background-position:0 0,13px 17px}
+.arena:before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,#ffffff25,transparent 40%,#7aa8a51a);pointer-events:none}
+.maplabel{position:absolute;top:12px;left:14px;font-size:10px;font-weight:900;letter-spacing:1.5px;color:#668487}
+.country{position:absolute;transform:translate(-50%,-50%);width:120px;min-height:105px;border:0;background:transparent;color:#193638;padding:3px;text-align:center;cursor:pointer;border-radius:13px;z-index:2}
+.country.selected{background:#ffffff7a;outline:2px solid #e6a92e;box-shadow:0 4px 16px #5e81813b}
+.country.dead{opacity:.32;filter:grayscale(1)}
+.avatar{height:39px;display:flex;justify-content:center;align-items:center;font-size:31px;filter:drop-shadow(0 2px 1px #52727355)}
+.flag{width:47px;height:47px;margin:1px auto 3px;border-radius:50%;display:grid;place-items:center;font-size:29px;background:#fff;box-shadow:0 2px 5px #5b858544}
+.cname{font-weight:850;font-size:12px;line-height:1.1}.username{font-size:9px;color:#547174;margin-top:2px}
+.hearts{position:absolute;left:0;top:30px;width:26px;display:flex;flex-direction:column;gap:0;font-size:13px;line-height:12px}
+.nukes{position:absolute;right:1px;top:43px;font-size:16px;line-height:18px}
+.turnbanner{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);padding:8px 13px;border-radius:22px;background:#ffffffa8;border:1px solid #ffffffd9;color:#56777a;font-size:10px;font-weight:900;letter-spacing:1px;white-space:nowrap;z-index:1}
+.p1{left:23%;top:25%}.p2{left:72%;top:20%}.p3{left:77%;top:51%}.p4{left:24%;top:72%}.p5{left:51%;top:82%}.p6{left:50%;top:27%}.p7{left:18%;top:49%}.p8{left:82%;top:79%}
+.bottom{flex:none;background:#f1f7f5;border-top:1px solid #b9d0ce;padding:10px 12px 12px}
+.turnrow{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.turn{font-weight:900;color:#20474a}.hint{font-size:10px;color:#668184}
+.target{background:#fff;border:1px solid #c5d9d6;border-radius:12px;padding:8px 10px;display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.target strong{font-size:13px}.target small{color:#6a8586;font-size:10px}
+.actions{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.action{border:1px solid #c4d8d5;border-radius:12px;background:#fff;padding:9px 3px 7px;color:#203d40;font-weight:850;font-size:11px;cursor:pointer;min-height:61px}
+.action span{display:block;font-size:21px;margin-bottom:3px}.action.primary{background:#ffe08a;border-color:#e5b64c}
+.action:disabled{opacity:.35;cursor:not-allowed}
+.notice{margin-top:7px;text-align:center;color:#6c8585;font-size:9px}
+.log{position:absolute;left:12px;right:12px;bottom:12px;max-height:54px;overflow:hidden;background:#ffffffd9;border:1px solid #c5d9d5;border-radius:10px;padding:7px 9px;font-size:10px;color:#4a696a;z-index:3}
+.toast{position:absolute;top:13%;left:50%;transform:translateX(-50%);background:#183e41;color:white;padding:9px 13px;border-radius:20px;font-weight:800;font-size:11px;opacity:0;transition:opacity .2s;z-index:5;white-space:nowrap}.toast.show{opacity:1}
+@media(max-height:740px){.country{transform:translate(-50%,-50%) scale(.86)}.bottom{padding:7px 10px}.action{min-height:53px;padding:6px 2px}.action span{font-size:18px}.log{max-height:42px}}
 </style>
 </head>
-<body><main class="phone">
-<header class="top"><div class="logo">⚔ GEO BATTLE</div><div class="online">● PREVIEW BUILD</div></header>
-<section class="screen" id="home">
-<div class="eyebrow">WORLD WAR · MAIN MENU</div><div class="title">Choose your<br>battle.</div>
-<div class="hero"><div class="eyebrow">BATTLE OF NATIONS</div><strong>One country. One battlefield.</strong><span class="muted">Pick a mode and lead your nation into battle.</span></div>
-<div class="eyebrow">YOUR COUNTRY</div><button class="country" onclick="toggleCountries()">🇮🇳 INDIA　⌄ <span class="muted">CHANGE COUNTRY</span></button>
-<div id="countries" class="panel hidden"><select id="country" onchange="document.querySelector('.country').innerHTML=this.options[this.selectedIndex].text+'　✓ SELECTED';toggleCountries()" style="width:100%;padding:12px;background:#172b3d;color:white;border:1px solid #426078;border-radius:8px"><option>🇮🇳 INDIA</option><option>🇺🇸 UNITED STATES</option><option>🇬🇧 UNITED KINGDOM</option><option>🇯🇵 JAPAN</option><option>🇩🇪 GERMANY</option><option>🇧🇷 BRAZIL</option></select></div>
-<div class="mode"><div class="eyebrow">SINGLE PLAYER</div><h2>🤖 AI Battle</h2><p>Fight a computer-controlled opponent offline.</p><button class="btn" onclick="show('ai')">PLAY AGAINST AI　→</button></div>
-<div class="mode"><div class="eyebrow">ONLINE</div><h2>🌐 Multiplayer</h2><p>Create a private room or join your friends with a room code.</p><button class="btn alt" onclick="show('multi')">PLAY MULTIPLAYER　→</button></div>
+<body>
+<main class="phone">
+<header class="top"><div class="brand">✦ GEO BATTLE</div><div class="topright"><div class="pill">🏅 0</div><div class="pill">🪙 120</div><button class="iconbtn" aria-label="Menu">☰</button></div></header>
+<section class="arena" id="arena">
+<div class="maplabel">WORLD WAR · ARENA 01</div>
+<div class="turnbanner" id="turnbanner">INDIA'S TURN</div>
+<div class="toast" id="toast"></div>
+<button class="country p1" data-id="india"><div class="hearts" id="hearts-india">❤️❤️❤️❤️❤️</div><div class="avatar">🪖</div><div class="flag">🇮🇳</div><div class="cname">India</div><div class="username">You · Commander</div><div class="nukes" id="nukes-india">☢️☢️</div></button>
+<button class="country p2" data-id="russia"><div class="hearts" id="hearts-russia">❤️❤️❤️❤️❤️</div><div class="avatar">🪖</div><div class="flag">🇷🇺</div><div class="cname">Russia</div><div class="username">AI Commander</div><div class="nukes" id="nukes-russia">☢️☢️</div></button>
+<button class="country p3" data-id="japan"><div class="hearts" id="hearts-japan">❤️❤️❤️❤️</div><div class="avatar">👨🏻‍✈️</div><div class="flag">🇯🇵</div><div class="cname">Japan</div><div class="username">AI Commander</div><div class="nukes" id="nukes-japan">☢️</div></button>
+<button class="country p4" data-id="usa"><div class="hearts" id="hearts-usa">❤️❤️❤️❤️❤️</div><div class="avatar">🪖</div><div class="flag">🇺🇸</div><div class="cname">United States</div><div class="username">AI Commander</div><div class="nukes" id="nukes-usa">☢️☢️☢️</div></button>
+<button class="country p5" data-id="uk"><div class="hearts" id="hearts-uk">❤️❤️❤️</div><div class="avatar">🧑🏻‍✈️</div><div class="flag">🇬🇧</div><div class="cname">United Kingdom</div><div class="username">AI Commander</div><div class="nukes" id="nukes-uk">☢️</div></button>
+<button class="country p6" data-id="china"><div class="hearts" id="hearts-china">❤️❤️❤️❤️❤️</div><div class="avatar">🪖</div><div class="flag">🇨🇳</div><div class="cname">China</div><div class="username">AI Commander</div><div class="nukes" id="nukes-china">☢️☢️</div></button>
+<button class="country p7" data-id="germany"><div class="hearts" id="hearts-germany">❤️❤️❤️</div><div class="avatar">👨🏻‍✈️</div><div class="flag">🇩🇪</div><div class="cname">Germany</div><div class="username">AI Commander</div><div class="nukes" id="nukes-germany">☢️</div></button>
+<button class="country p8" data-id="brazil"><div class="hearts" id="hearts-brazil">❤️❤️❤️❤️</div><div class="avatar">🪖</div><div class="flag">🇧🇷</div><div class="cname">Brazil</div><div class="username">AI Commander</div><div class="nukes" id="nukes-brazil">☢️</div></button>
+<div class="log" id="log">Battle ready. Select an enemy country on the map.</div>
 </section>
-<section class="screen hidden" id="ai">
-<div class="eyebrow">SINGLE PLAYER · VS COMPUTER</div><div class="title">AI Battle</div><div class="muted" id="turn">Round 1 · Your turn</div>
-<div class="panel"><div class="stats"><div class="stat"><small>🇮🇳 YOUR COUNTRY</small><strong id="myhp">100 HP</strong></div><div class="stat"><small>🤖 AI OPPONENT</small><strong id="enemyhp">100 HP</strong></div></div><div class="muted">YOUR FORCES</div><div class="bar"><i id="mybar" style="width:100%"></i></div><div class="muted">RIVAL FORCES</div><div class="bar"><i id="enemybar" style="width:100%"></i></div></div>
-<div class="eyebrow">SELECT YOUR ACTION</div><div class="actions"><button class="weapon" onclick="attack(18)">Assault rifle <small>18 DMG</small></button><button class="weapon" onclick="attack(32)">Sniper <small>32 DMG</small></button><button class="weapon" onclick="attack(25)">Artillery <small>25 DMG</small></button><button class="btn alt" onclick="defend()">🛡 DEFEND</button></div><p class="muted" id="log">Battle ready. Choose your attack.</p><button class="btn alt" onclick="resetAI()">RESTART BATTLE</button><button class="btn alt" style="margin-top:8px" onclick="show('home')">BACK TO MODES</button>
-</section>
-<section class="screen hidden" id="multi">
-<div class="eyebrow">ONLINE · MULTIPLAYER</div><div class="title">Private room</div><p class="muted">This preview shows the multiplayer entry screen. Live room connection is in the Android build.</p>
-<div class="panel"><label class="muted">COMMANDER NAME</label><input placeholder="Your name" style="width:100%;padding:12px;margin:7px 0 14px;background:#07111d;border:1px solid #426078;color:white;border-radius:8px"><label class="muted">ROOM CODE</label><input placeholder="Enter 4–8 character code" maxlength="8" style="width:100%;padding:12px;margin:7px 0 14px;background:#07111d;border:1px solid #426078;color:white;border-radius:8px"><button class="btn" onclick="alert('Live multiplayer connection is available in the Android build, not this visual preview.')">JOIN ROOM</button><button class="btn alt" style="margin-top:8px" onclick="alert('Live multiplayer connection is available in the Android build, not this visual preview.')">CREATE ROOM</button></div><button class="btn alt" onclick="show('home')">BACK TO MODES</button>
-</section>
-<footer class="bottom"><span><b>⚔</b>HOME</span><span><b>🌐</b>NATION</span><span><b>▣</b>ARSENAL</span><span><b>★</b>PROFILE</span></footer><div class="note">Interactive UI preview only · Native Android game is the main build · Territory mode excluded</div>
+<footer class="bottom">
+<div class="turnrow"><div class="turn" id="turn">YOUR TURN · INDIA</div><div class="hint">Select an enemy on map</div></div>
+<div class="target"><div><strong id="targetname">Target: Russia</strong><br><small id="targetinfo">5 hearts · 2 nukes</small></div><div id="targetflag" style="font-size:27px">🇷🇺</div></div>
+<div class="actions">
+<button class="action primary" data-action="attack"><span>💥</span>Attack</button>
+<button class="action" data-action="nuke"><span>☢️</span>Nuke</button>
+<button class="action" data-action="shield"><span>🛡️</span>Shield</button>
+<button class="action" data-action="medkit"><span>🩹</span>Medkit</button>
+</div>
+<div class="notice">Preview 01 · Original Geo Battle prototype · test combat values</div>
+</footer>
 </main>
 <script>
-function show(id){document.querySelectorAll('.screen').forEach(x=>x.classList.add('hidden'));document.getElementById(id).classList.remove('hidden')}
-function toggleCountries(){document.getElementById('countries').classList.toggle('hidden')}
-let hp=100,enemy=100,round=1;
-function paint(){document.getElementById('myhp').textContent=hp+' HP';document.getElementById('enemyhp').textContent=enemy+' HP';document.getElementById('mybar').style.width=hp+'%';document.getElementById('enemybar').style.width=enemy+'%';document.getElementById('turn').textContent='Round '+round+' · '+(enemy===0?'Victory':hp===0?'Defeat':'Your turn')}
-function attack(d){if(hp<=0||enemy<=0)return;enemy=Math.max(0,enemy+d*-1);if(enemy>0){const hit=8+Math.floor(Math.random()*9);hp=Math.max(0,hp-hit);round++;document.getElementById('log').textContent='Your attack dealt '+d+' damage. AI counterattacked for '+hit+'.'}else document.getElementById('log').textContent='Victory! Rival forces defeated.';paint()}
-function defend(){if(hp<=0||enemy<=0)return;const hit=3+Math.floor(Math.random()*5);hp=Math.max(0,hp-hit);round++;document.getElementById('log').textContent='Defence reduced the AI counterattack to '+hit+' damage.';paint()}
-function resetAI(){hp=100;enemy=100;round=1;document.getElementById('log').textContent='Battle ready. Choose your attack.';paint()}
-</script></body></html>
+const players={
+ india:{name:"India",flag:"🇮🇳",hearts:5,nukes:2,me:true},russia:{name:"Russia",flag:"🇷🇺",hearts:5,nukes:2},
+ japan:{name:"Japan",flag:"🇯🇵",hearts:4,nukes:1},usa:{name:"United States",flag:"🇺🇸",hearts:5,nukes:3},
+ uk:{name:"United Kingdom",flag:"🇬🇧",hearts:3,nukes:1},china:{name:"China",flag:"🇨🇳",hearts:5,nukes:2},
+ germany:{name:"Germany",flag:"🇩🇪",hearts:3,nukes:1},brazil:{name:"Brazil",flag:"🇧🇷",hearts:4,nukes:1}
+};
+let target="russia",turn=1,shield=false,ended=false;
+const $=id=>document.getElementById(id);
+function render(){
+ Object.entries(players).forEach(([id,p])=>{
+  $("hearts-"+id).textContent="❤️".repeat(Math.max(0,p.hearts))||"💀";
+  $("nukes-"+id).textContent="☢️".repeat(p.nukes);
+  const el=document.querySelector('[data-id="'+id+'"]');
+  el.classList.toggle("selected",id===target);el.classList.toggle("dead",p.hearts<=0);
+ });
+ const p=players[target];$("targetname").textContent="Target: "+p.name;$("targetinfo").textContent=p.hearts+" hearts · "+p.nukes+" nukes";$("targetflag").textContent=p.flag;
+ $("turn").textContent=ended?"BATTLE OVER · INDIA": "YOUR TURN · INDIA · "+turn;
+ document.querySelector('[data-action="nuke"]').disabled=players.india.nukes<=0||ended;
+ document.querySelectorAll(".action").forEach(b=>{if(b.dataset.action!=="nuke")b.disabled=ended});
+ $("turnbanner").textContent=ended?"BATTLE COMPLETE":"INDIA'S TURN";
+}
+function say(msg){$("log").textContent=msg;$("toast").textContent=msg;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),1400)}
+function select(id){if(id==="india"||players[id].hearts<=0)return;target=id;render()}
+document.querySelectorAll(".country").forEach(el=>el.addEventListener("click",()=>select(el.dataset.id)));
+document.querySelectorAll(".action").forEach(btn=>btn.addEventListener("click",()=>{
+ if(ended)return;const a=btn.dataset.action,p=players[target];
+ if(a==="attack"){p.hearts=Math.max(0,p.hearts-1);say("India attacked "+p.name+" · 1 heart damage");}
+ if(a==="nuke"){if(players.india.nukes<1)return;players.india.nukes--;p.hearts=Math.max(0,p.hearts-2);say("Nuclear strike on "+p.name+" · 2 hearts damage");}
+ if(a==="shield"){shield=true;say("India activated shield for the next incoming attack");}
+ if(a==="medkit"){if(players.india.hearts>=5){say("India's health is already full");return}players.india.hearts=Math.min(5,players.india.hearts+1);say("Medkit used · India recovered 1 heart");}
+ if(Object.entries(players).filter(([id,x])=>id!=="india"&&x.hearts>0).length===0){ended=true;say("Victory! All rival nations eliminated");}
+ else {turn++;const rivals=Object.entries(players).filter(([id,x])=>id!=="india"&&x.hearts>0);if(rivals.length){const [id,ai]=rivals[Math.floor(Math.random()*rivals.length)];if(shield){shield=false;say(ai.name+" attacked, but your shield blocked it");}else{players.india.hearts=Math.max(0,players.india.hearts-1);say(ai.name+" took its turn · India lost 1 heart");}if(players.india.hearts===0){ended=true;say("India eliminated · Battle over");}}}
+ render();
+}));
+render();
+</script>
+</body></html>
