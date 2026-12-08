@@ -209,6 +209,25 @@ func _card(title: String, value: String, note: String) -> PanelContainer:
 	stack.add_child(_label(note, 10, GOLD))
 	return panel
 
+func _combatant_card(title: String, flag_text: String, avatar_text: String, hp: int, max_hp: int, is_player: bool) -> PanelContainer:
+	var panel := _panel()
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.add_theme_stylebox_override("panel", _style(PANEL2 if is_player else PANEL, GOLD if is_player else LINE, 10))
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 6)
+	panel.add_child(stack)
+	stack.add_child(_label(title, 9, GOLD if is_player else MUTED))
+	stack.add_child(_label(avatar_text, 32, TEXT))
+	stack.add_child(_label(flag_text, 24, TEXT))
+	var health := ProgressBar.new()
+	health.max_value = max(1, max_hp)
+	health.value = hp
+	health.show_percentage = false
+	health.custom_minimum_size.y = 13
+	stack.add_child(health)
+	stack.add_child(_label("HP  %d / %d" % [hp, max_hp], 10, GREEN if hp > max_hp * 0.35 else RED))
+	return panel
+
 func show_war() -> void:
 	_clear()
 	_heading("GEO BATTLE  ·  WORLD WAR", "Choose your battle", "Select a mode. Territory conquest is not part of this game.")
@@ -254,8 +273,12 @@ func show_ai_battle() -> void:
 		content.add_child(_button("BACK TO MODES", func(): _navigate("war")))
 		return
 	_heading("SINGLE PLAYER  ·  VS COMPUTER", "Battle in progress", "Turn %d  ·  Choose your action" % GameState.turn_number)
-	content.add_child(_card("YOUR FORCES", "%s  ·  HP %d" % [_avatar_emoji(), GameState.player_hp], "YOUR COUNTRY  ·  %d COINS" % GameState.coins))
-	content.add_child(_card("AI OPPONENT", "🤖  HP %d" % GameState.enemy_hp, "RIVAL COMMAND"))
+	var battlefield := HBoxContainer.new()
+	battlefield.add_theme_constant_override("separation", 8)
+	var chosen_flag := str(selected_nation.get("flag", "🌐"))
+	battlefield.add_child(_combatant_card("YOUR COMMAND", chosen_flag, _avatar_emoji(), GameState.player_hp, GameState.max_player_hp(), true))
+	battlefield.add_child(_combatant_card("AI RIVAL", "🏴", "🤖", GameState.enemy_hp, GameState.enemy_max_hp, false))
+	content.add_child(battlefield)
 	content.add_child(_label(GameState.last_message, 11, MUTED))
 	if not GameState.battle_over:
 		content.add_child(_label("CHOOSE YOUR ATTACK", 10, GOLD))
@@ -286,13 +309,55 @@ func _make_ai_attack(weapon_id: String) -> Callable:
 
 func _make_special_attack(action: String) -> Callable:
 	return func():
-		_play_sfx(action)
-		match action:
-			"grenade": GameState.use_grenade()
-			"poison": GameState.use_poison()
-			"airstrike": GameState.use_airstrike()
-			"nuke": GameState.use_nuke()
-		show_ai_battle()
+		_run_special_attack(action)
+
+func _run_special_attack(action: String) -> void:
+	_play_sfx(action)
+	await _play_combat_animation(action)
+	match action:
+		"grenade": GameState.use_grenade()
+		"poison": GameState.use_poison()
+		"airstrike": GameState.use_airstrike()
+		"nuke": GameState.use_nuke()
+	show_ai_battle()
+
+func _play_combat_animation(kind: String) -> void:
+	var projectile := Label.new()
+	match kind:
+		"grenade": projectile.text = "💣"
+		"poison": projectile.text = "☠️"
+		"airstrike": projectile.text = "✈️"
+		"nuke": projectile.text = "🚀"
+	projectile.add_theme_font_size_override("font_size", 54)
+	projectile.pivot_offset = Vector2(27, 27)
+	projectile.position = Vector2(50, 570)
+	add_child(projectile)
+	var destination := Vector2(560, 310)
+	if kind == "airstrike":
+		projectile.position = Vector2(-80, 270)
+		destination = Vector2(820, 270)
+	elif kind == "poison":
+		destination = Vector2(560, 360)
+	var tween := create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(projectile, "position", destination, 0.85)
+	tween.tween_property(projectile, "scale", Vector2(1.45, 1.45), 0.85)
+	tween.tween_property(projectile, "modulate:a", 0.0, 0.85)
+	await tween.finished
+	projectile.queue_free()
+	if kind == "nuke" or kind == "airstrike" or kind == "grenade":
+		var blast := Label.new()
+		blast.text = "☢️" if kind == "nuke" else "💥"
+		blast.add_theme_font_size_override("font_size", 66 if kind == "nuke" else 48)
+		blast.pivot_offset = Vector2(32, 32)
+		blast.position = Vector2(545, 280)
+		add_child(blast)
+		var impact := create_tween()
+		impact.set_parallel(true)
+		impact.tween_property(blast, "scale", Vector2(2.1, 2.1), 0.45)
+		impact.tween_property(blast, "modulate:a", 0.0, 0.45)
+		await impact.finished
+		blast.queue_free()
 
 func _avatar_emoji() -> String:
 	var avatars := ["🪖", "👨🏻‍✈️", "🦅", "🐺", "🦁", "🎖️", "🤖", "🛡️"]
