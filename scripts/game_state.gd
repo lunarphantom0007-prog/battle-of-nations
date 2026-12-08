@@ -3,12 +3,12 @@ extends Node
 signal state_changed
 
 const NATIONS := [
-	{"id":"usa","name":"UNITED STATES","flag":"🇺🇸","color":Color("#4d83c5"),"description":"Industrial power · balanced forces"},
-	{"id":"uk","name":"UNITED KINGDOM","flag":"🇬🇧","color":Color("#7b82c9"),"description":"Elite units · tactical advantage"},
-	{"id":"india","name":"INDIA","flag":"🇮🇳","color":Color("#dc9651"),"description":"Large manpower · resilient defence"},
-	{"id":"germany","name":"GERMANY","flag":"🇩🇪","color":Color("#b9a15b"),"description":"Engineering · precision strikes"},
-	{"id":"japan","name":"JAPAN","flag":"🇯🇵","color":Color("#d16c70"),"description":"Technology · rapid deployment"},
-	{"id":"brazil","name":"BRAZIL","flag":"🇧🇷","color":Color("#5da987"),"description":"Resources · adaptable forces"}
+	{"id":"usa","name":"UNITED STATES","flag":"🇺🇸","color":Color("#4d83c5"),"description":"Industrial power · +2 rifle damage","ability":"Rifle expertise"},
+	{"id":"uk","name":"UNITED KINGDOM","flag":"🇬🇧","color":Color("#7b82c9"),"description":"Elite units · 20% less damage while defending","ability":"Fortified doctrine"},
+	{"id":"india","name":"INDIA","flag":"🇮🇳","color":Color("#dc9651"),"description":"Large manpower · +10 deployment HP","ability":"Manpower reserve"},
+	{"id":"germany","name":"GERMANY","flag":"🇩🇪","color":Color("#b9a15b"),"description":"Engineering · +5 artillery damage","ability":"Precision artillery"},
+	{"id":"japan","name":"JAPAN","flag":"🇯🇵","color":Color("#d16c70"),"description":"Technology · +5 sniper damage","ability":"Precision marksmen"},
+	{"id":"brazil","name":"BRAZIL","flag":"🇧🇷","color":Color("#5da987"),"description":"Resources · +20% territory capture supplies","ability":"Resource network"}
 ]
 
 const WEAPONS := [
@@ -29,6 +29,8 @@ const STARTING_TERRITORIES := [
 var selected_nation: Dictionary = {}
 var territories: Array[Dictionary] = []
 var resources := 500
+var weapon_upgrade := 0
+var armour_upgrade := 0
 var selected_target_id := ""
 var player_hp := 100
 var enemy_hp := 100
@@ -59,6 +61,8 @@ func _load_progress() -> void:
 	wins = int(save.get_value("profile", "wins", 0))
 	losses = int(save.get_value("profile", "losses", 0))
 	resources = int(save.get_value("profile", "resources", 500))
+	weapon_upgrade = int(save.get_value("upgrades", "weapon", 0))
+	armour_upgrade = int(save.get_value("upgrades", "armour", 0))
 	var nation_id := str(save.get_value("profile", "nation_id", ""))
 	for nation in NATIONS:
 		if nation.id == nation_id:
@@ -76,6 +80,8 @@ func _save_progress() -> void:
 	save.set_value("profile", "losses", losses)
 	save.set_value("profile", "resources", resources)
 	save.set_value("profile", "nation_id", str(selected_nation.get("id", "")))
+	save.set_value("upgrades", "weapon", weapon_upgrade)
+	save.set_value("upgrades", "armour", armour_upgrade)
 	var owners := {}
 	for territory in territories:
 		owners[territory.id] = territory.owner
@@ -116,7 +122,7 @@ func territory_status(territory: Dictionary) -> String:
 func start_battle(target_id := "") -> void:
 	if not selected_nation.is_empty() and target_id != "":
 		selected_target_id = target_id
-	player_hp = 100
+	player_hp = max_player_hp()
 	enemy_hp = 100
 	ammo = {"rifle": 99, "sniper": 5, "artillery": 3}
 	turn_number = 1
@@ -137,7 +143,14 @@ func use_weapon(weapon_id: String) -> void:
 		state_changed.emit()
 		return
 	ammo[weapon_id] = int(ammo[weapon_id]) - 1
-	var damage := int(weapon.damage) + randi_range(-4, 5)
+	var damage := int(weapon.damage) + randi_range(-4, 5) + weapon_upgrade * 3
+	var nation_id := str(selected_nation.get("id", ""))
+	if nation_id == "usa" and weapon_id == "rifle":
+		damage += 2
+	elif nation_id == "germany" and weapon_id == "artillery":
+		damage += 5
+	elif nation_id == "japan" and weapon_id == "sniper":
+		damage += 5
 	enemy_hp = maxi(0, enemy_hp - damage)
 	last_message = "%s hit confirmed. Enemy took %d damage." % [weapon.name, damage]
 	if enemy_hp <= 0:
@@ -159,6 +172,8 @@ func _capture_target() -> void:
 			territory["owner"] = selected_nation.id
 			reward = int(territory.income)
 			break
+	if str(selected_nation.get("id", "")) == "brazil":
+		reward = int(round(float(reward) * 1.2))
 	resources += reward
 	if reward > 0:
 		last_message += " Supply depot secured: +%d resources." % reward
@@ -177,6 +192,9 @@ func _enemy_turn(defending := false) -> void:
 	var damage := randi_range(8, 16)
 	if defending:
 		damage = int(ceil(float(damage) * 0.4))
+	if str(selected_nation.get("id", "")) == "uk":
+		damage = int(ceil(float(damage) * 0.8))
+	damage = maxi(1, damage - armour_upgrade * 2)
 	player_hp = maxi(0, player_hp - damage)
 	last_message += " Enemy counterattack: %d damage." % damage
 	if player_hp <= 0:
@@ -196,3 +214,29 @@ func controlled_territory_count() -> int:
 		if is_player_territory(territory):
 			count += 1
 	return count
+
+func max_player_hp() -> int:
+	return 110 if str(selected_nation.get("id", "")) == "india" else 100
+
+func upgrade_cost(kind: String) -> int:
+	var level := weapon_upgrade if kind == "weapon" else armour_upgrade
+	return 250 * (level + 1) if kind == "weapon" else 200 * (level + 1)
+
+func buy_upgrade(kind: String) -> bool:
+	var level := weapon_upgrade if kind == "weapon" else armour_upgrade
+	if level >= 3:
+		last_message = "This upgrade is already at maximum level."
+		return false
+	var cost := upgrade_cost(kind)
+	if resources < cost:
+		last_message = "Not enough supply resources. Capture more territory."
+		return false
+	resources -= cost
+	if kind == "weapon":
+		weapon_upgrade += 1
+	else:
+		armour_upgrade += 1
+	last_message = "%s upgraded to level %d." % ["Weapon systems" if kind == "weapon" else "Field armour", level + 1]
+	_save_progress()
+	state_changed.emit()
+	return true
