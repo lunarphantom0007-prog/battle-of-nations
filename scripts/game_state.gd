@@ -280,6 +280,13 @@ var player_hp := 100
 var enemy_hp := 100
 var enemy_max_hp := 100
 var ammo := {"rifle": 99, "sniper": 5, "artillery": 3}
+var grenade_ammo := 3
+var poison_ammo := 2
+var airstrike_ammo := 1
+var nuke_ammo := 2
+var poison_turns_remaining := 0
+var coins := 120
+var commander_avatar_index := 0
 var turn_number := 1
 var wins := 0
 var losses := 0
@@ -319,6 +326,8 @@ func _load_progress() -> void:
 	commander_xp = int(save.get_value("profile", "commander_xp", 0))
 	commander_level = int(save.get_value("profile", "commander_level", 1))
 	resources = int(save.get_value("profile", "resources", 500))
+	coins = int(save.get_value("profile", "coins", 120))
+	commander_avatar_index = int(save.get_value("profile", "avatar_index", 0))
 	campaign_turn = int(save.get_value("campaign", "turn", 1))
 	mission_rewards_claimed = save.get_value("campaign", "mission_rewards_claimed", {})
 	weapon_upgrade = int(save.get_value("upgrades", "weapon", 0))
@@ -341,6 +350,8 @@ func _save_progress() -> void:
 	save.set_value("profile", "commander_xp", commander_xp)
 	save.set_value("profile", "commander_level", commander_level)
 	save.set_value("profile", "resources", resources)
+	save.set_value("profile", "coins", coins)
+	save.set_value("profile", "avatar_index", commander_avatar_index)
 	save.set_value("campaign", "turn", campaign_turn)
 	save.set_value("campaign", "mission_rewards_claimed", mission_rewards_claimed)
 	save.set_value("profile", "nation_id", str(selected_nation.get("id", "")))
@@ -394,6 +405,11 @@ func start_battle(target_id := "") -> void:
 	enemy_max_hp = mini(160, 100 + (20 if target_is_hostile else 0) + int(campaign_turn / 3) * 5)
 	enemy_hp = enemy_max_hp
 	ammo = {"rifle": 99, "sniper": 5, "artillery": 3}
+	grenade_ammo = 3
+	poison_ammo = 2
+	airstrike_ammo = 1
+	nuke_ammo = 2
+	poison_turns_remaining = 0
 	turn_number = 1
 	battle_over = false
 	last_message = "Engagement started. Secure the objective, Commander."
@@ -425,6 +441,7 @@ func use_weapon(weapon_id: String) -> void:
 	if enemy_hp <= 0:
 		battle_over = true
 		wins += 1
+		coins += 80
 		_award_commander_xp(100)
 		_capture_target()
 		_save_progress()
@@ -448,6 +465,55 @@ func _capture_target() -> void:
 	if reward > 0:
 		last_message += " Supply depot secured: +%d resources." % reward
 
+func use_grenade() -> void:
+	if battle_over or grenade_ammo <= 0:
+		return
+	grenade_ammo -= 1
+	var damage := randi_range(22, 30) + weapon_upgrade * 2
+	enemy_hp = maxi(0, enemy_hp - damage)
+	last_message = "GRENADE DETONATION · Enemy took %d damage." % damage
+	_resolve_special_attack()
+
+func use_poison() -> void:
+	if battle_over or poison_ammo <= 0:
+		return
+	poison_ammo -= 1
+	poison_turns_remaining = 3
+	enemy_hp = maxi(0, enemy_hp - 6)
+	last_message = "POISON GAS DEPLOYED · Enemy poisoned for 3 turns."
+	_resolve_special_attack()
+
+func use_airstrike() -> void:
+	if battle_over or airstrike_ammo <= 0:
+		return
+	airstrike_ammo -= 1
+	var damage := randi_range(38, 48) + weapon_upgrade * 2
+	enemy_hp = maxi(0, enemy_hp - damage)
+	last_message = "AIRSTRIKE CONFIRMED · Enemy took %d damage." % damage
+	_resolve_special_attack()
+
+func use_nuke() -> void:
+	if battle_over or nuke_ammo <= 0:
+		return
+	nuke_ammo -= 1
+	var damage := randi_range(62, 78) + weapon_upgrade * 3
+	enemy_hp = maxi(0, enemy_hp - damage)
+	last_message = "NUCLEAR STRIKE · Enemy took %d damage." % damage
+	_resolve_special_attack()
+
+func _resolve_special_attack() -> void:
+	if enemy_hp <= 0:
+		battle_over = true
+		wins += 1
+		coins += 80
+		_award_commander_xp(100)
+		_capture_target()
+		_save_progress()
+		last_message += " Victory. Objective secured. +80 coins."
+	else:
+		_enemy_turn()
+	state_changed.emit()
+
 func defend() -> void:
 	if battle_over:
 		return
@@ -459,6 +525,20 @@ func _enemy_turn(defending := false) -> void:
 	if battle_over:
 		return
 	turn_number += 1
+	if poison_turns_remaining > 0:
+		var poison_damage := 7
+		enemy_hp = maxi(0, enemy_hp - poison_damage)
+		poison_turns_remaining -= 1
+		last_message += " Poison tick: %d damage." % poison_damage
+		if enemy_hp <= 0:
+			battle_over = true
+			wins += 1
+			coins += 80
+			_award_commander_xp(100)
+			_capture_target()
+			_save_progress()
+			last_message += " Poison eliminated the enemy. +80 coins."
+			return
 	var damage := randi_range(8, 16) + int(campaign_turn / 5)
 	if defending:
 		damage = int(ceil(float(damage) * 0.4))
@@ -470,6 +550,7 @@ func _enemy_turn(defending := false) -> void:
 	if player_hp <= 0:
 		battle_over = true
 		losses += 1
+		coins += 15
 		_award_commander_xp(25)
 		_save_progress()
 		last_message += " Your forces have been defeated."
