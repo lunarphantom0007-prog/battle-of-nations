@@ -1,4 +1,4 @@
-# Geo Fast
+# Geo Battle
 
 An original nation-warfare strategy game built with **Godot 4**.
 
