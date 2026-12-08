@@ -4,14 +4,17 @@ An original nation-warfare strategy game built with **Godot 4**.
 
 ## Current build
 
-Phase 1 foundation prototype:
-- Dark military command interface
-- Nation selection (six fictionalized gameplay presets using real-world nation names and flags)
-- Stylized tactical world map visualization
-- Local commander profile save (selected nation, wins and losses)
-- Turn-based local battle loop
-- Three weapon classes with limited ammunition
-- Basic enemy counterattack and win/loss tracking
+Playable local campaign prototype:
+- Dark military command interface and six selectable nations
+- Stylized tactical world map
+- Territory campaign screen with six strategic regions
+- Capital ownership assigned to the selected nation
+- Attack / capture flow for unclaimed regions
+- Turn-based local combat with three weapon classes and ammunition limits
+- Basic enemy counterattack AI, defend action, victory and defeat states
+- Resource rewards when a territory is captured
+- Local save for nation, battle record, resources and territory ownership
+- GitHub Actions Godot headless import and launch validation
 
 ## Run
 
@@ -22,14 +25,12 @@ Phase 1 foundation prototype:
 
 ## Current limitations
 
-This is an early local prototype. The world map is currently schematic and does not represent real country borders or live ownership. Territory ownership, online multiplayer, authentication, matchmaking, server-authoritative combat, ads, purchases, and Android export are not implemented yet. No online or monetization feature is claimed as functional.
-
-A GitHub Actions workflow runs Godot headless import/parse and main-scene launch checks on pushes and pull requests.
+This is still an early offline prototype. The map is schematic, not a geographically accurate political map. Combat is turn-based UI combat rather than real-time troop simulation. Territory ownership is local to the device; there is no online synchronization, accounts, matchmaking, server-authoritative combat, alliances, ads, purchases, or Android export build yet.
 
 ## Roadmap
 
 1. Playable foundation and combat
-2. Territory ownership, conquest, resources, nation progression
+2. Territory ownership, conquest, resources and nation progression
 3. Secure online multiplayer, accounts, matchmaking, private rooms, alliances and leaderboards
 4. Missions, upgrades, achievements, replays, statistics and balance
 5. Ethical monetization and analytics
