@@ -573,7 +573,9 @@ func _show_live_battle() -> void:
 		row.add_theme_constant_override("separation", 4)
 		card.add_child(row)
 		var nation := _nation_for_id(str(p.get("nation","")))
-		var head := "%s  %s  %s" % [str(nation.get("flag","🌐")), str(p.get("name","Commander")), "YOU" if str(p.get("playerId","")) == player_id else ""]
+		var is_local_player := str(p.get("playerId","")) == player_id
+		var avatar := _avatar_emoji() if is_local_player else "🎖️"
+		var head := "%s  %s  %s  %s" % [str(nation.get("flag","🌐")), avatar, str(p.get("name","Commander")), "YOU" if is_local_player else ""]
 		row.add_child(_label(head, 13, GOLD if str(p.get("playerId","")) == player_id else TEXT))
 		var health := int(p.get("health", 0))
 		var bar := ProgressBar.new()
