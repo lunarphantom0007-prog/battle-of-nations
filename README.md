@@ -28,9 +28,22 @@ Playable local prototype with two core modes:
 3. Import the folder containing `project.godot`.
 4. Press **F6** to run the main scene, or **F5** to run the project.
 
+## Enable online rooms and shared territory (free Supabase tier)
+
+The browser preview now includes anonymous commander sign-in, private room creation/joining, live room roster updates, and shared hex ownership.
+
+1. Create a free project at https://supabase.com/.
+2. In **Authentication → Providers / Sign In**, enable **Anonymous Sign-Ins**.
+3. Open **SQL Editor** in the project and run the complete `database/online.sql` file from this repository.
+4. Open **Project Settings → API** and copy the Project URL and anon/publishable key.
+5. Open the Geo Battle browser preview, choose **ONLINE ROOMS**, paste both values, and press **CONNECT**.
+6. Create a room and share its six-character code, or enter a friend's code to join.
+
+The anon/publishable key is intended for browser use; never put a Supabase service-role key in the website. The SQL enables row-level security. This first online slice syncs lobby membership and persistent tile claims; competitive combat still needs server-side validation, anti-cheat controls, player accounts, matchmaking queues and a secure authoritative game service.
+
 ## Current limitations
 
-This is still an early offline prototype. Battle Royale opponents are local practice AI, not real players. Hex territory ownership in the browser preview is local demo state. There is no online synchronization, accounts, real matchmaking, server-authoritative combat, global leaderboards, alliances, ads, purchases, or Android export build yet.
+Battle Royale combat is still local practice AI. Online room presence and hex tile claims use Supabase when configured, but this is not yet real-time player-vs-player combat. The Godot Android build is not yet connected to this browser backend. There are no global ranked seasons, anti-cheat service, alliances, ads, purchases, or signed Android release build yet.
 
 ## Roadmap
 
