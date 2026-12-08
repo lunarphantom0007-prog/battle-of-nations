@@ -370,11 +370,10 @@ func _play_combat_animation(kind: String) -> void:
 		blast.queue_free()
 
 func _avatar_emoji() -> String:
-	var avatars := ["🪖", "👨🏻‍✈️", "🦅", "🐺", "🦁", "🎖️", "🤖", "🛡️"]
-	return avatars[posmod(GameState.commander_avatar_index, avatars.size())]
+	return GameState.COMMANDER_AVATARS[posmod(GameState.commander_avatar_index, GameState.COMMANDER_AVATARS.size())]
 
 func _cycle_avatar() -> void:
-	GameState.commander_avatar_index = (GameState.commander_avatar_index + 1) % 8
+	GameState.commander_avatar_index = (GameState.commander_avatar_index + 1) % GameState.COMMANDER_AVATARS.size()
 	GameState._save_progress()
 	show_profile()
 
