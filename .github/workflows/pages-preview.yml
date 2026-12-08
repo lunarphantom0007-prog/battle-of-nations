@@ -36,8 +36,9 @@ jobs:
           from pathlib import Path
           html = Path("preview/index.html").read_text()
           assert "<!doctype html>" in html.lower()
-          assert "ANDROID-FIRST WORLD WAR" in html
-          print("Android-first landing page validated.")
+          assert "AI Battle" in html
+          assert "Multiplayer" in html
+          print("Interactive Geo Battle mode preview validated.")
           PY
       - name: Upload preview website
         uses: actions/upload-pages-artifact@v3
