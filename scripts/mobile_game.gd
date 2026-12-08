@@ -31,6 +31,7 @@ var nation_grid: GridContainer
 var worker_url := SERVER
 var ai_battle_active := false
 var sound_enabled := true
+var music_player: AudioStreamPlayer
 
 func _ready() -> void:
 	selected_nation = GameState.selected_nation
@@ -92,6 +93,10 @@ func _build_shell() -> void:
 	sound_button.pressed.connect(func():
 		sound_enabled = not sound_enabled
 		sound_button.text = "🔊" if sound_enabled else "🔇"
+		if sound_enabled and ai_battle_active:
+			_start_battle_music()
+		elif not sound_enabled:
+			_stop_battle_music()
 	)
 	top.add_child(sound_button)
 	var divider := ColorRect.new()
@@ -299,6 +304,7 @@ func show_ai_battle() -> void:
 func _start_ai_battle() -> void:
 	GameState.start_battle()
 	ai_battle_active = true
+	_start_battle_music()
 	show_ai_battle()
 
 func _make_ai_attack(weapon_id: String) -> Callable:
@@ -368,6 +374,46 @@ func _cycle_avatar() -> void:
 	GameState._save_progress()
 	show_profile()
 
+func _make_battle_music() -> AudioStreamWAV:
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = 22050
+	stream.stereo = false
+	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	var seconds := 4.0
+	var count := int(stream.mix_rate * seconds)
+	stream.loop_begin = 0
+	stream.loop_end = count
+	var bytes := PackedByteArray()
+	bytes.resize(count * 2)
+	var roots := [55.0, 65.4, 73.4, 65.4]
+	for i in range(count):
+		var t := float(i) / float(stream.mix_rate)
+		var root := roots[int(t) % roots.size()]
+		var pulse := 0.72 + 0.28 * sin(TAU * 1.5 * t)
+		var bass := sin(TAU * root * t) * 0.55
+		var fifth := sin(TAU * root * 1.5 * t) * 0.22
+		var high := sin(TAU * root * 2.0 * t) * 0.10
+		var sample := int((bass + fifth + high) * pulse * 2600.0)
+		bytes.encode_s16(i * 2, sample)
+	stream.data = bytes
+	return stream
+
+func _start_battle_music() -> void:
+	if not sound_enabled or (music_player != null and music_player.playing):
+		return
+	music_player = AudioStreamPlayer.new()
+	music_player.stream = _make_battle_music()
+	music_player.volume_db = -13.0
+	add_child(music_player)
+	music_player.play()
+
+func _stop_battle_music() -> void:
+	if music_player != null:
+		music_player.stop()
+		music_player.queue_free()
+		music_player = null
+
 func _play_sfx(kind: String) -> void:
 	if not sound_enabled:
 		return
@@ -406,6 +452,7 @@ func _defend_ai() -> void:
 
 func _exit_ai_battle() -> void:
 	ai_battle_active = false
+	_stop_battle_music()
 	_navigate("war")
 
 func show_multiplayer() -> void:
