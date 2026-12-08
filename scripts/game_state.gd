@@ -222,13 +222,46 @@ func advance_campaign_turn() -> void:
 		if is_player_territory(territory):
 			income += int(territory.income)
 	resources += income
-	last_message = "Campaign turn %d: territorial supply income +%d." % [campaign_turn, income]
+	last_message = "Turn %d: your territories generated +%d supplies." % [campaign_turn, income]
+	if campaign_turn % 2 == 0:
+		_ai_expand()
 	if campaign_turn % 3 == 0 and controlled_territory_count() > 1:
 		var raid_loss := mini(resources, 35 + campaign_turn * 5)
 		resources -= raid_loss
-		last_message += " Enemy supply raid: -%d resources. Capture more regions to secure the front." % raid_loss
+		last_message += " Enemy supply raid cost you %d supplies." % raid_loss
 	_save_progress()
 	state_changed.emit()
+
+func _ai_expand() -> void:
+	var rivals: Array[String] = []
+	for nation in NATIONS:
+		if str(nation.id) != str(selected_nation.id):
+			rivals.append(str(nation.id))
+	var neutral: Array[int] = []
+	for i in range(territories.size()):
+		if str(territories[i].owner) == "":
+			neutral.append(i)
+	if neutral.is_empty():
+		last_message += " All regions are claimed; rival forces are consolidating."
+		return
+	var target_index: int = neutral[randi_range(0, neutral.size() - 1)]
+	var rival_id: String = rivals[randi_range(0, rivals.size() - 1)]
+	territories[target_index]["owner"] = rival_id
+	var rival_name := rival_id.to_upper()
+	for nation in NATIONS:
+		if str(nation.id) == rival_id:
+			rival_name = str(nation.name)
+			break
+	last_message += " Intelligence: %s forces occupied %s." % [rival_name, territories[target_index].name]
+
+func territory_owner_name(territory: Dictionary) -> String:
+	var owner_id := str(territory.get("owner", ""))
+	if owner_id == "":
+		return "UNCLAIMED"
+	for nation in NATIONS:
+		if str(nation.id) == owner_id:
+			return str(nation.name)
+	return "UNKNOWN FACTION"
 
 func controlled_territory_count() -> int:
 	var count := 0
