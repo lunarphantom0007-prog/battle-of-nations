@@ -29,6 +29,7 @@ var event_log: Array[String] = []
 var selected_nation: Dictionary = {}
 var nation_grid: GridContainer
 var worker_url := SERVER
+var ai_battle_active := false
 
 func _ready() -> void:
 	selected_nation = GameState.selected_nation
@@ -112,7 +113,7 @@ func _build_shell() -> void:
 	footer.add_theme_constant_override("margin_top", 5)
 	footer.add_theme_constant_override("margin_bottom", 5)
 	root.add_child(footer)
-	_add_nav("⚔\nWAR", "war")
+	_add_nav("⚔\nHOME", "war")
 	_add_nav("🌐\nNATION", "nation")
 	_add_nav("▣\nARSENAL", "arsenal")
 	_add_nav("★\nPROFILE", "profile")
@@ -137,6 +138,8 @@ func _navigate(destination: String) -> void:
 	_build_shell()
 	match page:
 		"war": show_war()
+		"multiplayer": show_multiplayer()
+		"ai": show_ai_battle()
 		"nation": show_nation()
 		"arsenal": show_arsenal()
 		"profile": show_profile()
@@ -198,6 +201,83 @@ func _card(title: String, value: String, note: String) -> PanelContainer:
 	return panel
 
 func show_war() -> void:
+	_clear()
+	_heading("GEO BATTLE  ·  WORLD WAR", "Choose your battle", "Select a mode. Territory conquest is not part of this game.")
+	var hero := _panel()
+	hero.add_theme_stylebox_override("panel", _style(Color("#142b3c"), GOLD, 12))
+	var hero_stack := VBoxContainer.new()
+	hero_stack.add_theme_constant_override("separation", 8)
+	hero.add_child(hero_stack)
+	hero_stack.add_child(_label("⚔  BATTLE OF NATIONS", 11, GOLD))
+	hero_stack.add_child(_label("One country. One battlefield.", 21, TEXT))
+	hero_stack.add_child(_label("Choose your nation and fight against AI or real players.", 11, MUTED))
+	content.add_child(hero)
+	var chosen := selected_nation if not selected_nation.is_empty() else GameState.NATIONS[2]
+	content.add_child(_label("YOUR COUNTRY", 10, GOLD))
+	content.add_child(_button("%s  %s  ·  CHANGE COUNTRY" % [str(chosen.get("flag","🌐")), str(chosen.get("name","SELECT NATION"))], func(): _navigate("nation")))
+	var ai := _panel()
+	var ai_stack := VBoxContainer.new()
+	ai_stack.add_theme_constant_override("separation", 7)
+	ai.add_child(ai_stack)
+	ai_stack.add_child(_label("SINGLE PLAYER", 10, GOLD))
+	ai_stack.add_child(_label("AI BATTLE", 20, TEXT))
+	ai_stack.add_child(_label("Fight computer-controlled nations offline.", 11, MUTED))
+	ai_stack.add_child(_button("PLAY AGAINST AI  →", func(): _navigate("ai"), true))
+	content.add_child(ai)
+	var multi := _panel()
+	var multi_stack := VBoxContainer.new()
+	multi_stack.add_theme_constant_override("separation", 7)
+	multi.add_child(multi_stack)
+	multi_stack.add_child(_label("ONLINE", 10, GOLD))
+	multi_stack.add_child(_label("MULTIPLAYER", 20, TEXT))
+	multi_stack.add_child(_label("Create a private room or join friends with a room code.", 11, MUTED))
+	multi_stack.add_child(_button("PLAY MULTIPLAYER  →", func(): _navigate("multiplayer")))
+	content.add_child(multi)
+
+func show_ai_battle() -> void:
+	_clear()
+	if not ai_battle_active:
+		_heading("SINGLE PLAYER  ·  VS COMPUTER", "AI battle", "Your country faces an AI-controlled opponent.")
+		var chosen := selected_nation if not selected_nation.is_empty() else GameState.NATIONS[2]
+		content.add_child(_card("YOUR COUNTRY", "%s %s" % [str(chosen.get("flag","🌐")), str(chosen.get("name","INDIA"))], "COMMANDER"))
+		content.add_child(_card("OPPONENT", "🤖 RIVAL COMMAND", "COMPUTER CONTROLLED"))
+		content.add_child(_button("START AI BATTLE", _start_ai_battle, true))
+		content.add_child(_button("BACK TO MODES", func(): _navigate("war")))
+		return
+	_heading("SINGLE PLAYER  ·  VS COMPUTER", "Battle in progress", "Turn %d  ·  Choose your action" % GameState.turn_number)
+	content.add_child(_card("YOUR FORCES", "HP %d" % GameState.player_hp, "YOUR COUNTRY"))
+	content.add_child(_card("AI OPPONENT", "HP %d" % GameState.enemy_hp, "RIVAL COMMAND"))
+	content.add_child(_label(GameState.last_message, 11, MUTED))
+	if not GameState.battle_over:
+		content.add_child(_label("CHOOSE YOUR ATTACK", 10, GOLD))
+		for weapon in GameState.WEAPONS:
+			var wid := str(weapon.id)
+			content.add_child(_button("%s  ·  %d DMG  ·  AMMO %d" % [str(weapon.name), int(weapon.damage), int(GameState.ammo.get(wid, 0))], _make_ai_attack(wid)))
+		content.add_child(_button("DEFEND", _defend_ai))
+	else:
+		content.add_child(_label("VICTORY" if GameState.enemy_hp <= 0 else "DEFEAT", 20, GOLD))
+		content.add_child(_button("PLAY AGAIN", _start_ai_battle, true))
+		content.add_child(_button("BACK TO MODES", _exit_ai_battle))
+
+func _start_ai_battle() -> void:
+	GameState.start_battle()
+	ai_battle_active = true
+	show_ai_battle()
+
+func _make_ai_attack(weapon_id: String) -> Callable:
+	return func():
+		GameState.use_weapon(weapon_id)
+		show_ai_battle()
+
+func _defend_ai() -> void:
+	GameState.defend()
+	show_ai_battle()
+
+func _exit_ai_battle() -> void:
+	ai_battle_active = false
+	_navigate("war")
+
+func show_multiplayer() -> void:
 	_clear()
 	if not battle_state.is_empty() and battle_state.has("players"):
 		_show_live_battle()
@@ -280,14 +360,14 @@ func _handle_server_message(message: Dictionary) -> void:
 			battle_state = message
 			connected = true
 			status_label.text = "● ROOM " + room_code + " · ONLINE"
-			if page == "war":
-				show_war()
+			if page == "multiplayer":
+				show_multiplayer()
 		"system":
 			event_log.push_front(str(message.get("message", "")))
 			while event_log.size() > 8:
 				event_log.pop_back()
-			if page == "war" and not battle_state.get("started", false):
-				show_war()
+			if page == "multiplayer" and not battle_state.get("started", false):
+				show_multiplayer()
 		"error":
 			status_label.text = "⚠ " + str(message.get("message", "SERVER ERROR"))
 			connected = false
@@ -357,7 +437,7 @@ func _show_live_battle() -> void:
 
 func _select_target(target_id: String) -> void:
 	selected_target = target_id
-	show_war()
+	show_multiplayer()
 
 func _attack(weapon: String) -> void:
 	if selected_target.is_empty():
@@ -371,7 +451,7 @@ func _leave_room() -> void:
 	connected = false
 	joining = false
 	battle_state.clear()
-	show_war()
+	show_multiplayer()
 
 func _nation_for_id(nation_id: String) -> Dictionary:
 	for nation in GameState.NATIONS:
@@ -391,7 +471,7 @@ func show_nation() -> void:
 	content.add_child(list)
 	search.text_changed.connect(func(query: String): _render_nation_rows(list, query))
 	_render_nation_rows(list, "")
-	content.add_child(_button("BACK TO WORLD WAR", func(): _navigate("war"), true))
+	content.add_child(_button("BACK TO MODES", func(): _navigate("war"), true))
 
 func _render_nation_rows(list: VBoxContainer, query: String) -> void:
 	for child in list.get_children():
