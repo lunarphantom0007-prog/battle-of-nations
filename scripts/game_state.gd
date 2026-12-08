@@ -29,6 +29,7 @@ const STARTING_TERRITORIES := [
 var selected_nation: Dictionary = {}
 var territories: Array[Dictionary] = []
 var resources := 500
+var campaign_turn := 1
 var weapon_upgrade := 0
 var armour_upgrade := 0
 var selected_target_id := ""
@@ -61,6 +62,7 @@ func _load_progress() -> void:
 	wins = int(save.get_value("profile", "wins", 0))
 	losses = int(save.get_value("profile", "losses", 0))
 	resources = int(save.get_value("profile", "resources", 500))
+	campaign_turn = int(save.get_value("campaign", "turn", 1))
 	weapon_upgrade = int(save.get_value("upgrades", "weapon", 0))
 	armour_upgrade = int(save.get_value("upgrades", "armour", 0))
 	var nation_id := str(save.get_value("profile", "nation_id", ""))
@@ -79,6 +81,7 @@ func _save_progress() -> void:
 	save.set_value("profile", "wins", wins)
 	save.set_value("profile", "losses", losses)
 	save.set_value("profile", "resources", resources)
+	save.set_value("campaign", "turn", campaign_turn)
 	save.set_value("profile", "nation_id", str(selected_nation.get("id", "")))
 	save.set_value("upgrades", "weapon", weapon_upgrade)
 	save.set_value("upgrades", "armour", armour_upgrade)
@@ -207,6 +210,25 @@ func state_summary() -> String:
 	if selected_nation.is_empty():
 		return "No nation selected"
 	return "%s %s" % [selected_nation.flag, selected_nation.name]
+
+func advance_campaign_turn() -> void:
+	if selected_nation.is_empty():
+		last_message = "Select a nation before advancing the campaign."
+		state_changed.emit()
+		return
+	campaign_turn += 1
+	var income := 0
+	for territory in territories:
+		if is_player_territory(territory):
+			income += int(territory.income)
+	resources += income
+	last_message = "Campaign turn %d: territorial supply income +%d." % [campaign_turn, income]
+	if campaign_turn % 3 == 0 and controlled_territory_count() > 1:
+		var raid_loss := mini(resources, 35 + campaign_turn * 5)
+		resources -= raid_loss
+		last_message += " Enemy supply raid: -%d resources. Capture more regions to secure the front." % raid_loss
+	_save_progress()
+	state_changed.emit()
 
 func controlled_territory_count() -> int:
 	var count := 0
