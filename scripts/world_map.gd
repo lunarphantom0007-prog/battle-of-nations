@@ -1,97 +1,75 @@
 extends Control
 
-const LAND := Color("#294b4b")
-const LAND_EDGE := Color("#47716c")
-const GRID := Color("#1b3540")
-const GOLD := Color("#d5a84f")
-const BLUE := Color("#66a7c9")
-const RED := Color("#d86e6e")
+signal territory_selected(territory_id: String)
+
+const HEX_SIZE := 31.0
+const NEUTRAL := Color("#263c4b")
+const NEUTRAL_EDGE := Color("#456174")
+const OWNED := Color("#80663a")
+const HOSTILE := Color("#713e46")
+const OWNED_EDGE := Color("#e0b45a")
+const HOSTILE_EDGE := Color("#d8787c")
+const LABEL := Color("#e5edf1")
+
+var territory_cells: Array[Vector2i] = [
+	Vector2i(-2, 0), Vector2i(-1, -1), Vector2i(0, -2),
+	Vector2i(0, 0), Vector2i(1, 1), Vector2i(2, 0)
+]
+var territory_centres: Array[Vector2] = []
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(640, 330)
+	custom_minimum_size = Vector2(640, 390)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	if not GameState.state_changed.is_connected(queue_redraw):
 		GameState.state_changed.connect(queue_redraw)
 
 func _draw() -> void:
-	var s := size
-	if s.x < 10 or s.y < 10:
+	if size.x < 10 or size.y < 10:
 		return
-	for i in range(1, 8):
-		var x := s.x * float(i) / 8.0
-		draw_line(Vector2(x, 0), Vector2(x, s.y), GRID, 1.0)
-	for i in range(1, 5):
-		var y := s.y * float(i) / 5.0
-		draw_line(Vector2(0, y), Vector2(s.x, y), GRID, 1.0)
-	_draw_land([
-		Vector2(0.08,0.22),Vector2(0.14,0.12),Vector2(0.25,0.10),Vector2(0.31,0.17),
-		Vector2(0.29,0.28),Vector2(0.25,0.34),Vector2(0.24,0.46),Vector2(0.18,0.50),
-		Vector2(0.15,0.42),Vector2(0.10,0.38)
-	])
-	_draw_land([
-		Vector2(0.25,0.52),Vector2(0.31,0.55),Vector2(0.34,0.66),Vector2(0.31,0.82),
-		Vector2(0.27,0.94),Vector2(0.23,0.82),Vector2(0.22,0.68)
-	])
-	_draw_land([
-		Vector2(0.43,0.18),Vector2(0.48,0.12),Vector2(0.55,0.15),Vector2(0.58,0.22),
-		Vector2(0.54,0.30),Vector2(0.49,0.29),Vector2(0.46,0.24)
-	])
-	_draw_land([
-		Vector2(0.48,0.32),Vector2(0.56,0.30),Vector2(0.60,0.40),Vector2(0.57,0.60),
-		Vector2(0.53,0.75),Vector2(0.48,0.65),Vector2(0.46,0.48)
-	])
-	_draw_land([
-		Vector2(0.56,0.17),Vector2(0.66,0.10),Vector2(0.79,0.13),Vector2(0.91,0.20),
-		Vector2(0.94,0.31),Vector2(0.86,0.37),Vector2(0.79,0.33),Vector2(0.72,0.40),
-		Vector2(0.64,0.33),Vector2(0.58,0.29)
-	])
-	_draw_land([
-		Vector2(0.77,0.47),Vector2(0.84,0.43),Vector2(0.90,0.50),Vector2(0.88,0.63),
-		Vector2(0.82,0.70),Vector2(0.77,0.61)
-	])
-	_draw_land([
-		Vector2(0.86,0.77),Vector2(0.93,0.75),Vector2(0.96,0.84),Vector2(0.92,0.91),
-		Vector2(0.86,0.87)
-	])
-	_marker(Vector2(0.23,0.27), "NORTH AMERICA", BLUE)
-	_marker(Vector2(0.51,0.23), "EUROPE", GOLD)
-	_marker(Vector2(0.72,0.27), "ASIA", RED)
-	_marker(Vector2(0.29,0.68), "S. AMERICA", BLUE)
-	_marker(Vector2(0.53,0.52), "AFRICA", GOLD)
-	_marker(Vector2(0.84,0.55), "OCEANIA", RED)
-	_draw_campaign_markers()
-	draw_string(ThemeDB.fallback_font, Vector2(12, 20), "TACTICAL WORLD GRID  /  SCHEMATIC", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#9db4c1"))
-	draw_string(ThemeDB.fallback_font, Vector2(12, size.y - 12), "GOLD  CONTROLLED     RED  HOSTILE     GREY  UNCLAIMED", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#9db4c1"))
+	territory_centres.clear()
+	var origin := size * 0.5 + Vector2(0, 8)
+	for r in range(-3, 4):
+		for q in range(-3, 4):
+			if abs(q + r) > 3:
+				continue
+			var axial := Vector2(q, r)
+			var centre := origin + Vector2(HEX_SIZE * sqrt(3.0) * (q + r * 0.5), HEX_SIZE * 1.5 * r)
+			var region_index := territory_cells.find(Vector2i(q, r))
+			var fill := NEUTRAL
+			var edge := NEUTRAL_EDGE
+			if region_index >= 0 and region_index < GameState.territories.size():
+				var territory: Dictionary = GameState.territories[region_index]
+				if GameState.is_player_territory(territory):
+					fill = OWNED
+					edge = OWNED_EDGE
+				elif str(territory.owner) != "":
+					fill = HOSTILE
+					edge = HOSTILE_EDGE
+				territory_centres.append(centre)
+			_draw_hex(centre, fill, edge)
+			if region_index >= 0 and region_index < GameState.territories.size():
+				var region: Dictionary = GameState.territories[region_index]
+				var short_name := str(region.name).replace(" ", "\n")
+				draw_string(ThemeDB.fallback_font, centre + Vector2(-25, 3), short_name, HORIZONTAL_ALIGNMENT_CENTER, 50, 8, LABEL)
+	draw_string(ThemeDB.fallback_font, Vector2(12, 18), "WORLD TERRITORY GRID  /  37 HEX SECTORS", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#a8bac6"))
+	draw_string(ThemeDB.fallback_font, Vector2(12, size.y - 10), "GOLD  YOUR NATION     RED  RIVAL     BLUE-GREY  NEUTRAL", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#a8bac6"))
 
-func _draw_campaign_markers() -> void:
-	var positions := [
-		Vector2(0.51, 0.23), Vector2(0.43, 0.19), Vector2(0.49, 0.25),
-		Vector2(0.53, 0.49), Vector2(0.66, 0.37), Vector2(0.79, 0.27)
-	]
-	for i in range(mini(GameState.territories.size(), positions.size())):
-		var territory: Dictionary = GameState.territories[i]
-		var point: Vector2 = positions[i]
-		var marker_color := Color("#526577")
-		if GameState.is_player_territory(territory):
-			marker_color = GOLD
-		elif str(territory.owner) != "":
-			marker_color = RED
-		var p := Vector2(point.x * size.x, point.y * size.y)
-		draw_circle(p, 7.0, Color("#0a1018"))
-		draw_circle(p, 4.5, marker_color)
-		draw_arc(p, 9.0, 0.0, TAU, 20, marker_color, 1.2, true)
+func _draw_hex(centre: Vector2, fill: Color, edge: Color) -> void:
+	var points := PackedVector2Array()
+	for i in range(6):
+		var angle := deg_to_rad(60.0 * i - 30.0)
+		points.append(centre + Vector2(cos(angle), sin(angle)) * HEX_SIZE * 0.94)
+	draw_colored_polygon(points, fill)
+	points.append(points[0])
+	draw_polyline(points, edge, 1.8, true)
 
-func _draw_land(points: Array[Vector2]) -> void:
-	var scaled := PackedVector2Array()
-	for point in points:
-		scaled.append(Vector2(point.x * size.x, point.y * size.y))
-	draw_colored_polygon(scaled, LAND)
-	var outline := scaled.duplicate()
-	outline.append(scaled[0])
-	draw_polyline(outline, LAND_EDGE, 1.5, true)
-
-func _marker(point: Vector2, label: String, color: Color) -> void:
-	var p := Vector2(point.x * size.x, point.y * size.y)
-	draw_circle(p, 4.5, color)
-	draw_arc(p, 9.0, 0.0, TAU, 24, color, 1.0, true)
-	draw_string(ThemeDB.fallback_font, p + Vector2(9, 4), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#b7c7cf"))
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		var origin := size * 0.5 + Vector2(0, 8)
+		for i in range(territory_cells.size()):
+			var cell := territory_cells[i]
+			var centre := origin + Vector2(HEX_SIZE * sqrt(3.0) * (cell.x + cell.y * 0.5), HEX_SIZE * 1.5 * cell.y)
+			if event.position.distance_to(centre) <= HEX_SIZE:
+				if i < GameState.territories.size() and not GameState.is_player_territory(GameState.territories[i]):
+					territory_selected.emit(str(GameState.territories[i].id))
+				break
