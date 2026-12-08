@@ -14,6 +14,7 @@ Playable local campaign prototype:
 - Basic enemy counterattack AI, defend action, victory and defeat states
 - Resource rewards when a territory is captured, with a nation-specific bonus for Brazil
 - Six nation doctrines with combat and deployment bonuses
+- Campaign missions with three territory-control milestones and one-time claimable supply rewards, saved locally
 - Armory screen with three weapon-system and field-armour upgrade levels
 - Permanent upgrades purchased with campaign resources and saved locally
 - Local save for nation, battle record, resources and territory ownership
@@ -35,7 +36,7 @@ This is still an early offline prototype. The map is schematic, not a geographic
 1. Playable foundation and combat
 2. Territory ownership, conquest, resources and nation progression
 3. Secure online multiplayer, accounts, matchmaking, private rooms, alliances and leaderboards
-4. Missions, upgrades, achievements, replays, statistics and balance
+4. Achievements, replays, statistics, deeper diplomacy and balance
 5. Ethical monetization and analytics
 6. Android optimization, device testing and release builds
 
