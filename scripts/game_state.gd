@@ -687,10 +687,10 @@ func buy_upgrade(kind: String) -> bool:
 		last_message = "This upgrade is already at maximum level."
 		return false
 	var cost := upgrade_cost(kind)
-	if resources < cost:
-		last_message = "Not enough supply resources. Capture more territory."
+	if coins < cost:
+		last_message = "Not enough coins. Win more battles to earn coins."
 		return false
-	resources -= cost
+	coins -= cost
 	if kind == "weapon":
 		weapon_upgrade += 1
 	else:
