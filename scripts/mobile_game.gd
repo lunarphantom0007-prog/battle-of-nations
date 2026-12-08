@@ -193,7 +193,7 @@ func _card(title: String, value: String, note: String) -> PanelContainer:
 
 func show_war() -> void:
 	_clear()
-	if not battle_state.is_empty() and bool(battle_state.get("started", false)):
+	if not battle_state.is_empty() and battle_state.has("players"):
 		_show_live_battle()
 		return
 	_heading("WORLD WAR  ·  ONLINE MULTIPLAYER", "Battle of Nations", "Choose your nation, join a world battle, and fight for the last commander standing.")
