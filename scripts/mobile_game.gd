@@ -245,15 +245,20 @@ func show_ai_battle() -> void:
 		content.add_child(_button("BACK TO MODES", func(): _navigate("war")))
 		return
 	_heading("SINGLE PLAYER  ·  VS COMPUTER", "Battle in progress", "Turn %d  ·  Choose your action" % GameState.turn_number)
-	content.add_child(_card("YOUR FORCES", "HP %d" % GameState.player_hp, "YOUR COUNTRY"))
-	content.add_child(_card("AI OPPONENT", "HP %d" % GameState.enemy_hp, "RIVAL COMMAND"))
+	content.add_child(_card("YOUR FORCES", "%s  ·  HP %d" % [_avatar_emoji(), GameState.player_hp], "YOUR COUNTRY  ·  %d COINS" % GameState.coins))
+	content.add_child(_card("AI OPPONENT", "🤖  HP %d" % GameState.enemy_hp, "RIVAL COMMAND"))
 	content.add_child(_label(GameState.last_message, 11, MUTED))
 	if not GameState.battle_over:
 		content.add_child(_label("CHOOSE YOUR ATTACK", 10, GOLD))
 		for weapon in GameState.WEAPONS:
 			var wid := str(weapon.id)
 			content.add_child(_button("%s  ·  %d DMG  ·  AMMO %d" % [str(weapon.name), int(weapon.damage), int(GameState.ammo.get(wid, 0))], _make_ai_attack(wid)))
-		content.add_child(_button("DEFEND", _defend_ai))
+		content.add_child(_label("SPECIAL ORDNANCE", 10, GOLD))
+		content.add_child(_button("💣 GRENADE  ·  %d LEFT" % GameState.grenade_ammo, _make_special_attack("grenade")))
+		content.add_child(_button("☠️ POISON GAS  ·  %d LEFT" % GameState.poison_ammo, _make_special_attack("poison")))
+		content.add_child(_button("✈️ AIRSTRIKE  ·  %d LEFT" % GameState.airstrike_ammo, _make_special_attack("airstrike")))
+		content.add_child(_button("☢️ NUCLEAR STRIKE  ·  %d LEFT" % GameState.nuke_ammo, _make_special_attack("nuke")))
+		content.add_child(_button("🛡️ DEFEND", _defend_ai))
 	else:
 		content.add_child(_label("VICTORY" if GameState.enemy_hp <= 0 else "DEFEAT", 20, GOLD))
 		content.add_child(_button("PLAY AGAIN", _start_ai_battle, true))
@@ -266,8 +271,58 @@ func _start_ai_battle() -> void:
 
 func _make_ai_attack(weapon_id: String) -> Callable:
 	return func():
+		_play_sfx(weapon_id)
 		GameState.use_weapon(weapon_id)
 		show_ai_battle()
+
+func _make_special_attack(action: String) -> Callable:
+	return func():
+		_play_sfx(action)
+		match action:
+			"grenade": GameState.use_grenade()
+			"poison": GameState.use_poison()
+			"airstrike": GameState.use_airstrike()
+			"nuke": GameState.use_nuke()
+		show_ai_battle()
+
+func _avatar_emoji() -> String:
+	var avatars := ["🪖", "👨🏻‍✈️", "🦅", "🐺", "🦁", "🎖️", "🤖", "🛡️"]
+	return avatars[posmod(GameState.commander_avatar_index, avatars.size())]
+
+func _cycle_avatar() -> void:
+	GameState.commander_avatar_index = (GameState.commander_avatar_index + 1) % 8
+	GameState._save_progress()
+	show_profile()
+
+func _play_sfx(kind: String) -> void:
+	var player := AudioStreamPlayer.new()
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = 22050
+	stream.stereo = false
+	var duration := 0.34
+	var count := int(stream.mix_rate * duration)
+	var bytes := PackedByteArray()
+	bytes.resize(count * 2)
+	var base_frequency := 180.0
+	match kind:
+		"grenade": base_frequency = 92.0
+		"poison": base_frequency = 310.0
+		"airstrike": base_frequency = 72.0
+		"nuke": base_frequency = 48.0
+		"sniper": base_frequency = 720.0
+		"artillery": base_frequency = 110.0
+	for i in range(count):
+		var t := float(i) / float(stream.mix_rate)
+		var envelope := (1.0 - t / duration) * minf(1.0, t * 28.0)
+		var sweep := base_frequency * (1.0 - 0.35 * t / duration)
+		var sample := int(sin(TAU * sweep * t) * envelope * 15000.0)
+		bytes.encode_s16(i * 2, sample)
+	stream.data = bytes
+	player.stream = stream
+	add_child(player)
+	player.finished.connect(player.queue_free)
+	player.play()
 
 func _defend_ai() -> void:
 	GameState.defend()
@@ -532,11 +587,13 @@ func show_profile() -> void:
 	grid.add_theme_constant_override("h_separation", 8)
 	grid.add_theme_constant_override("v_separation", 8)
 	content.add_child(grid)
-	grid.add_child(_card("NATION", str(selected_nation.get("flag","🌐")) + " " + str(selected_nation.get("name","NOT SELECTED")), "YOUR FLAG"))
+	grid.add_child(_card("COMMANDER", _avatar_emoji() + " " + str(selected_nation.get("name","NOT SELECTED")), "AVATAR · YOUR NATION"))
 	grid.add_child(_card("RANK", GameState.commander_rank(), "LEVEL %d" % GameState.commander_level))
 	grid.add_child(_card("WINS", str(GameState.wins), "LOCAL RECORD"))
 	grid.add_child(_card("LOSSES", str(GameState.losses), "LOCAL RECORD"))
 	grid.add_child(_card("XP", str(GameState.commander_xp), "NEXT LEVEL %d XP" % GameState.xp_for_next_level()))
+	content.add_child(_button("CHANGE COMMANDER AVATAR  ·  " + _avatar_emoji(), _cycle_avatar))
+	content.add_child(_card("COINS", str(GameState.coins), "WIN +80  ·  LOSS +15"))
 	content.add_child(_label("Global rankings and persistent online profiles are not connected yet.", 10, MUTED))
 	content.add_child(_button("RETURN TO WORLD WAR", func(): _navigate("war"), true))
 
