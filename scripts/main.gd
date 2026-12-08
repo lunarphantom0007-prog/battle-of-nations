@@ -288,6 +288,7 @@ func show_map() -> void:
 	var world := preload("res://scripts/world_map.gd").new()
 	world.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	world.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	world.territory_selected.connect(_launch_territory_battle)
 	stack.add_child(world)
 	stack.add_child(_label("GLOBAL TERRITORY FRONT  /  SELECT TERRITORY OPERATIONS TO CAPTURE REGIONS", 11, MUTED))
 	var actions := HBoxContainer.new()
