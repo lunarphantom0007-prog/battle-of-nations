@@ -28,18 +28,11 @@ Playable local prototype with two core modes:
 3. Import the folder containing `project.godot`.
 4. Press **F6** to run the main scene, or **F5** to run the project.
 
-## Enable online rooms and shared territory (free Supabase tier)
+## GitHub-only build
 
-The browser preview now includes anonymous commander sign-in, private room creation/joining, live room roster updates, and shared hex ownership.
+The project is designed to stay inside this GitHub repository and GitHub Pages. The browser version saves progress locally in the player's browser and includes local practice AI, weapon unlocks, commander progression, and territory capture. No external database account, API key, or paid service is required.
 
-1. Create a free project at https://supabase.com/.
-2. In **Authentication → Providers / Sign In**, enable **Anonymous Sign-Ins**.
-3. Open **SQL Editor** in the project and run the complete `database/online.sql` file from this repository.
-4. Open **Project Settings → API** and copy the Project URL and anon/publishable key.
-5. Open the Geo Battle browser preview, choose **ONLINE ROOMS**, paste both values, and press **CONNECT**.
-6. Create a room and share its six-character code, or enter a friend's code to join.
-
-The anon/publishable key is intended for browser use; never put a Supabase service-role key in the website. The SQL enables row-level security. This first online slice syncs lobby membership and persistent tile claims; competitive combat still needs server-side validation, anti-cheat controls, player accounts, matchmaking queues and a secure authoritative game service.
+**Important platform limit:** GitHub Pages serves static files; it cannot run a persistent multiplayer game server or WebSocket matchmaking service. Therefore a GitHub-only deployment can provide the single-player/offline experience, but not real-time matches between different players. The project will not pretend that simulated bots are online users.
 
 ## Current limitations
 
