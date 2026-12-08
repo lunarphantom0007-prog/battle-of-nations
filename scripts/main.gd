@@ -74,6 +74,7 @@ func _build_shell() -> void:
 	sidebar.add_child(_nav_button("OVERVIEW", show_menu))
 	sidebar.add_child(_nav_button("SELECT NATION", show_nations))
 	sidebar.add_child(_nav_button("WORLD MAP", show_map))
+	sidebar.add_child(_nav_button("TERRITORY CAMPAIGN", show_campaign))
 	sidebar.add_child(_nav_button("BATTLE ARENA", show_battle))
 	sidebar.add_spacer(false)
 	sidebar.add_child(_label("BUILD  0.1.0  /  PROTOTYPE", 10, MUTED))
@@ -194,6 +195,8 @@ func show_menu() -> void:
 	stats.add_child(_card("BATTLES WON", str(GameState.wins), "CAMPAIGN RECORD"))
 	stats.add_child(_card("BATTLES LOST", str(GameState.losses), "AFTER ACTION REPORT"))
 	stats.add_child(_card("NETWORK", "OFFLINE", "LOCAL PROTOTYPE"))
+	stats.add_child(_card("TERRITORIES", str(GameState.controlled_territory_count()), "UNDER YOUR CONTROL"))
+	stats.add_child(_card("RESOURCES", str(GameState.resources), "CAMPAIGN SUPPLY"))
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	content.add_child(spacer)
@@ -263,8 +266,45 @@ func show_map() -> void:
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation", 12)
 	content.add_child(actions)
-	actions.add_child(_button("DEPLOY TO BATTLE  →", show_battle, true))
+	actions.add_child(_button("TERRITORY CAMPAIGN  →", show_campaign, true))
+	actions.add_child(_button("DEPLOY TO BATTLE", show_battle))
 	actions.add_child(_button("CHANGE NATION", show_nations))
+
+func show_campaign() -> void:
+	_clear_content()
+	_heading("CAMPAIGN COMMAND  /  04", "Territory operations", "Capture unclaimed regions to expand your nation's influence and earn supply resources.")
+	var summary := HBoxContainer.new()
+	summary.add_theme_constant_override("separation", 14)
+	content.add_child(summary)
+	summary.add_child(_card("CONTROLLED", str(GameState.controlled_territory_count()), "TERRITORIES"))
+	summary.add_child(_card("SUPPLY RESOURCES", str(GameState.resources), "AVAILABLE BALANCE"))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 14)
+	content.add_child(grid)
+	for territory in GameState.territories:
+		var panel := PanelContainer.new()
+		panel.custom_minimum_size = Vector2(250, 104)
+		var owned := GameState.is_player_territory(territory)
+		panel.add_theme_stylebox_override("panel", _style(PANEL, GREEN if owned else (RED if territory.owner != "" else LINE), 8))
+		grid.add_child(panel)
+		var stack := VBoxContainer.new()
+		stack.add_theme_constant_override("separation", 5)
+		panel.add_child(stack)
+		stack.add_child(_label(str(territory.name), 14, TEXT))
+		stack.add_child(_label(str(territory.region), 10, MUTED))
+		var status_color := GREEN if owned else (RED if territory.owner != "" else ACCENT)
+		stack.add_child(_label("%s  ·  +%d SUPPLY" % [GameState.territory_status(territory), int(territory.income)], 10, status_color))
+		var action := _button("CONTROLLED" if owned else "ATTACK / CAPTURE", func(): _launch_territory_battle(str(territory.id)))
+		action.disabled = owned
+		action.custom_minimum_size.x = 0
+		stack.add_child(action)
+	content.add_child(_button("RETURN TO WORLD MAP", show_map))
+
+func _launch_territory_battle(territory_id: String) -> void:
+	GameState.start_battle(territory_id)
+	show_battle()
 
 func show_battle() -> void:
 	_clear_content()
@@ -273,6 +313,11 @@ func show_battle() -> void:
 		content.add_child(_button("SELECT NATION  →", show_nations, true))
 		return
 	_heading("LIVE ENGAGEMENT  /  OPERATION IRON FRONT", "Battle arena", "Turn-based combat prototype · Local AI opponent")
+	if GameState.selected_target_id != "":
+		for territory in GameState.territories:
+			if territory.id == GameState.selected_target_id:
+				content.add_child(_label("OBJECTIVE  /  %s" % territory.name, 12, ACCENT))
+				break
 	var combatants := HBoxContainer.new()
 	combatants.add_theme_constant_override("separation", 14)
 	content.add_child(combatants)
