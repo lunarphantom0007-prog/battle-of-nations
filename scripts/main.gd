@@ -255,12 +255,11 @@ func show_map() -> void:
 	stack.add_theme_constant_override("separation", 16)
 	map_panel.add_child(stack)
 	stack.add_child(_label("◎     GLOBAL THEATER     ◎", 12, ACCENT))
-	var world := _label("NORTH AMERICA       EUROPE       ASIA\n\n\n      SOUTH AMERICA       AFRICA       OCEANIA", 22, Color("#7794a5"))
-	world.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	world.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var world := preload("res://scripts/world_map.gd").new()
+	world.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	world.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	stack.add_child(world)
-	stack.add_child(_label("TERRITORY OWNERSHIP  /  COMING IN PHASE 2", 11, MUTED))
+	stack.add_child(_label("SCHEMATIC MAP  /  TERRITORY OWNERSHIP & CONQUEST IN PHASE 2", 11, MUTED))
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation", 12)
 	content.add_child(actions)
