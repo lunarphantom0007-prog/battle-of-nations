@@ -307,6 +307,7 @@ const SAVE_PATH := "user://commander_profile.cfg"
 const BATTLE_WIN_COINS := 80
 const BATTLE_LOSS_COINS := 15
 const POISON_TICK_DAMAGE := 7
+const COMMANDER_AVATARS := ["🪖", "👨🏻‍✈️", "🦅", "🐺", "🦁", "🎖️", "🤖", "🛡️"]
 
 func _ready() -> void:
 	NATIONS = _build_nations()
