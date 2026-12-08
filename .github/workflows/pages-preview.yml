@@ -1,4 +1,4 @@
-name: Publish interface preview
+name: Publish Android-first project preview
 
 on:
   push:
@@ -30,15 +30,15 @@ jobs:
         uses: actions/configure-pages@v5
         with:
           enablement: true
-      - name: Validate browser preview JavaScript
+      - name: Validate project landing page
         run: |
           python - <<'PY'
           from pathlib import Path
           html = Path("preview/index.html").read_text()
-          script = html.split("<script>", 1)[1].split("</script>", 1)[0]
-          Path("/tmp/geo-battle-preview.js").write_text(script)
+          assert "<!doctype html>" in html.lower()
+          assert "ANDROID-FIRST WORLD WAR" in html
+          print("Android-first landing page validated.")
           PY
-          node --check /tmp/geo-battle-preview.js
       - name: Upload preview website
         uses: actions/upload-pages-artifact@v3
         with:
