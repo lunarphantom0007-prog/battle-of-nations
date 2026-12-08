@@ -7,7 +7,8 @@ An original nation-warfare strategy game built with **Godot 4**.
 Phase 1 foundation prototype:
 - Dark military command interface
 - Nation selection (six fictionalized gameplay presets using real-world nation names and flags)
-- World command-map placeholder
+- Stylized tactical world map visualization
+- Local commander profile save (selected nation, wins and losses)
 - Turn-based local battle loop
 - Three weapon classes with limited ammunition
 - Basic enemy counterattack and win/loss tracking
@@ -21,7 +22,9 @@ Phase 1 foundation prototype:
 
 ## Current limitations
 
-This is an early local prototype. The world map is a visual placeholder; territory ownership, online multiplayer, authentication, matchmaking, server-authoritative combat, ads, purchases, and Android export are not implemented yet. No online or monetization feature is claimed as functional.
+This is an early local prototype. The world map is currently schematic and does not represent real country borders or live ownership. Territory ownership, online multiplayer, authentication, matchmaking, server-authoritative combat, ads, purchases, and Android export are not implemented yet. No online or monetization feature is claimed as functional.
+
+A GitHub Actions workflow runs Godot headless import/parse and main-scene launch checks on pushes and pull requests.
 
 ## Roadmap
 
