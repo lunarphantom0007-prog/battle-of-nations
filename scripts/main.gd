@@ -282,6 +282,30 @@ func show_campaign() -> void:
 	summary.add_child(_card("CONTROLLED", str(GameState.controlled_territory_count()), "TERRITORIES"))
 	summary.add_child(_card("SUPPLY RESOURCES", str(GameState.resources), "AVAILABLE BALANCE"))
 	summary.add_child(_card("CAMPAIGN TURN", str(GameState.campaign_turn), "STRATEGIC CYCLE"))
+	content.add_child(_label("CAMPAIGN MISSIONS  /  COMPLETE OBJECTIVES TO EARN BONUS SUPPLIES", 11, ACCENT))
+	var mission_grid := GridContainer.new()
+	mission_grid.columns = 3
+	mission_grid.add_theme_constant_override("h_separation", 10)
+	mission_grid.add_theme_constant_override("v_separation", 10)
+	content.add_child(mission_grid)
+	for mission in GameState.CAMPAIGN_MISSIONS:
+		var mission_panel := PanelContainer.new()
+		mission_panel.custom_minimum_size = Vector2(190, 120)
+		var complete := GameState.mission_is_complete(mission)
+		var claimed := GameState.mission_is_claimed(str(mission.id))
+		mission_panel.add_theme_stylebox_override("panel", _style(PANEL, GREEN if claimed else (ACCENT if complete else LINE), 8))
+		mission_grid.add_child(mission_panel)
+		var mission_stack := VBoxContainer.new()
+		mission_stack.add_theme_constant_override("separation", 5)
+		mission_panel.add_child(mission_stack)
+		mission_stack.add_child(_label(str(mission.title), 11, TEXT))
+		mission_stack.add_child(_label(str(mission.description), 10, MUTED))
+		mission_stack.add_child(_label("REWARD  ·  %d SUPPLIES" % int(mission.reward), 10, ACCENT))
+		var button_text := "REWARD CLAIMED" if claimed else ("CLAIM REWARD" if complete else "%d / %d CONTROLLED" % [GameState.controlled_territory_count(), int(mission.target)])
+		var mission_button := _button(button_text, func(): _claim_campaign_mission(str(mission.id)), complete)
+		mission_button.disabled = claimed or not complete
+		mission_button.custom_minimum_size.x = 0
+		mission_stack.add_child(mission_button)
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 14)
@@ -308,6 +332,10 @@ func show_campaign() -> void:
 	content.add_child(_button("ADVANCE CAMPAIGN TURN  →", _advance_campaign_turn, true))
 	content.add_child(_label("RIVAL CONTROL: %d REGIONS  ·  Your regions earn supplies each turn; rivals expand every second turn and raid every third turn." % GameState.rival_territory_count(), 11, MUTED))
 	content.add_child(_button("RETURN TO WORLD MAP", show_map))
+
+func _claim_campaign_mission(mission_id: String) -> void:
+	GameState.claim_mission(mission_id)
+	show_campaign()
 
 func _advance_campaign_turn() -> void:
 	GameState.advance_campaign_turn()
