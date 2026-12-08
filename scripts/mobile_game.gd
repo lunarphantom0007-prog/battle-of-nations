@@ -276,33 +276,57 @@ func _build_battlefield_visual() -> Control:
 	enemy_commander.position = Vector2(648, 54)
 	enemy_commander.add_theme_font_size_override("font_size", 38)
 	field.add_child(enemy_commander)
+	var friendly_alive := clampi(int(ceil(float(GameState.player_hp) / float(maxi(1, GameState.max_player_hp())) * 4.0)), 0, 4)
+	var hostile_alive := clampi(int(ceil(float(GameState.enemy_hp) / float(maxi(1, GameState.enemy_max_hp)) * 4.0)), 0, 4)
 	for i in range(4):
-		var friendly := Label.new()
-		friendly.text = "🪖" if i != 3 else "🧑‍✈️"
-		friendly.position = Vector2(78.0 + float(i) * 54.0, 112.0 + float(i % 2) * 30.0)
-		friendly.add_theme_font_size_override("font_size", 31)
-		field.add_child(friendly)
-		var friend_gun := Label.new()
-		friend_gun.text = "🔫"
-		friend_gun.position = friendly.position + Vector2(8, 28)
-		friend_gun.add_theme_font_size_override("font_size", 17)
-		field.add_child(friend_gun)
-		var hostile := Label.new()
-		hostile.text = "🪖" if i != 3 else "💂"
-		hostile.position = Vector2(425.0 + float(i) * 54.0, 112.0 + float((i + 1) % 2) * 30.0)
-		hostile.add_theme_font_size_override("font_size", 31)
-		field.add_child(hostile)
-		var hostile_gun := Label.new()
-		hostile_gun.text = "🔫"
-		hostile_gun.position = hostile.position + Vector2(8, 28)
-		hostile_gun.add_theme_font_size_override("font_size", 17)
-		field.add_child(hostile_gun)
-		var move := create_tween().set_loops()
-		move.tween_property(friendly, "position:x", friendly.position.x + 13.0, 0.7).set_trans(Tween.TRANS_SINE)
-		move.tween_property(friendly, "position:x", friendly.position.x, 0.7).set_trans(Tween.TRANS_SINE)
-		var enemy_move := create_tween().set_loops()
-		enemy_move.tween_property(hostile, "position:x", hostile.position.x - 13.0, 0.7).set_trans(Tween.TRANS_SINE)
-		enemy_move.tween_property(hostile, "position:x", hostile.position.x, 0.7).set_trans(Tween.TRANS_SINE)
+		if i < friendly_alive:
+			var friendly := Label.new()
+		if i < friendly_alive:
+			var friendly := Label.new()
+			friendly.text = "🪖" if i != 3 else "🧑‍✈️"
+			friendly.position = Vector2(78.0 + float(i) * 54.0, 112.0 + float(i % 2) * 30.0)
+			friendly.add_theme_font_size_override("font_size", 31)
+			field.add_child(friendly)
+			var friend_gun := Label.new()
+			friend_gun.text = "🔫"
+			friend_gun.position = friendly.position + Vector2(8, 28)
+			friend_gun.add_theme_font_size_override("font_size", 17)
+			field.add_child(friend_gun)
+			var move := create_tween().set_loops()
+			move.tween_property(friendly, "position:x", friendly.position.x + 13.0, 0.7).set_trans(Tween.TRANS_SINE)
+			move.tween_property(friendly, "position:x", friendly.position.x, 0.7).set_trans(Tween.TRANS_SINE)
+		if i < hostile_alive:
+			var hostile := Label.new()
+			hostile.text = "🪖" if i != 3 else "💂"
+			hostile.position = Vector2(425.0 + float(i) * 54.0, 112.0 + float((i + 1) % 2) * 30.0)
+			hostile.add_theme_font_size_override("font_size", 31)
+			field.add_child(hostile)
+			var hostile_gun := Label.new()
+			hostile_gun.text = "🔫"
+			hostile_gun.position = hostile.position + Vector2(8, 28)
+			hostile_gun.add_theme_font_size_override("font_size", 17)
+			field.add_child(hostile_gun)
+			var enemy_move := create_tween().set_loops()
+			enemy_move.tween_property(hostile, "position:x", hostile.position.x - 13.0, 0.7).set_trans(Tween.TRANS_SINE)
+			enemy_move.tween_property(hostile, "position:x", hostile.position.x, 0.7).set_trans(Tween.TRANS_SINE)
+	var tracer := Label.new()
+	tracer.text = "✦"
+	tracer.position = Vector2(205, 145)
+	tracer.add_theme_font_size_override("font_size", 23)
+	tracer.add_theme_color_override("font_color", GOLD)
+	field.add_child(tracer)
+	var tracer_motion := create_tween().set_loops()
+	tracer_motion.tween_property(tracer, "position", Vector2(470, 145), 0.42)
+	tracer_motion.tween_property(tracer, "position", Vector2(205, 145), 0.42)
+	var impact_flash := Label.new()
+	impact_flash.text = "✹"
+	impact_flash.position = Vector2(445, 112)
+	impact_flash.add_theme_font_size_override("font_size", 28)
+	impact_flash.add_theme_color_override("font_color", RED)
+	field.add_child(impact_flash)
+	var flash_tween := create_tween().set_loops()
+	flash_tween.tween_property(impact_flash, "modulate:a", 0.1, 0.18)
+	flash_tween.tween_property(impact_flash, "modulate:a", 1.0, 0.18)
 	var center := Label.new()
 	center.text = "⚔  ACTIVE FRONTLINE  ⚔"
 	center.position = Vector2(250, 220)
