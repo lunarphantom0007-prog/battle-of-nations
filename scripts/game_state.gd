@@ -304,6 +304,9 @@ const CAMPAIGN_MISSIONS := [
 var mission_rewards_claimed: Dictionary = {}
 
 const SAVE_PATH := "user://commander_profile.cfg"
+const BATTLE_WIN_COINS := 80
+const BATTLE_LOSS_COINS := 15
+const POISON_TICK_DAMAGE := 7
 
 func _ready() -> void:
 	NATIONS = _build_nations()
@@ -441,7 +444,7 @@ func use_weapon(weapon_id: String) -> void:
 	if enemy_hp <= 0:
 		battle_over = true
 		wins += 1
-		coins += 80
+		coins += BATTLE_WIN_COINS
 		_award_commander_xp(100)
 		_capture_target()
 		_save_progress()
@@ -526,7 +529,7 @@ func _enemy_turn(defending := false) -> void:
 		return
 	turn_number += 1
 	if poison_turns_remaining > 0:
-		var poison_damage := 7
+		var poison_damage := POISON_TICK_DAMAGE
 		enemy_hp = maxi(0, enemy_hp - poison_damage)
 		poison_turns_remaining -= 1
 		last_message += " Poison tick: %d damage." % poison_damage
@@ -550,7 +553,7 @@ func _enemy_turn(defending := false) -> void:
 	if player_hp <= 0:
 		battle_over = true
 		losses += 1
-		coins += 15
+		coins += BATTLE_LOSS_COINS
 		_award_commander_xp(25)
 		_save_progress()
 		last_message += " Your forces have been defeated."
