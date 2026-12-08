@@ -22,7 +22,7 @@ function connect(name, playerId) {
   }};
 }
 async function waitFor(clients, predicate, label) {
-  const end = Date.now() + 10000;
+  const end = Date.now() + 12000;
   while (Date.now() < end) {
     for (const c of clients) {
       const found = c.messages.find(predicate);
@@ -32,11 +32,14 @@ async function waitFor(clients, predicate, label) {
   }
   throw new Error("Timed out waiting for " + label + ". Messages: " + JSON.stringify(clients.map(c => c.messages)));
 }
-const clients = [connect("SmokeHost", "smoke-host"), connect("SmokeGuest", "smoke-guest")];
+const clients = Array.from({ length: 6 }, (_, i) => connect("Commander" + (i + 1), "smoke-player-" + (i + 1)));
+const overflow = connect("ExtraCommander", "smoke-player-7");
 try {
-  await Promise.all(clients.map(c => c.join()));
-  const joined = await waitFor(clients, m => m.type === "state" && m.players?.length === 2, "two-player room state");
-  console.log("Two WebSocket clients joined:", joined.players.map(p => p.name).join(", "));
+  await Promise.all([...clients, overflow].map(c => c.join()));
+  const joined = await waitFor(clients, m => m.type === "state" && m.players?.length === 6, "six-player room state");
+  console.log("Six real WebSocket clients joined:", joined.players.map(p => p.name).join(", "));
+  const fullRoomError = await waitFor([overflow], m => m.type === "error" && m.message.includes("Room is full"), "7th-player capacity rejection");
+  console.log("Room capacity check passed:", fullRoomError.message);
   const host = clients.find(c => c.playerId === joined.hostId);
   if (!host) throw new Error("Host socket not identified");
   host.ws.send(JSON.stringify({ type: "start" }));
@@ -46,7 +49,7 @@ try {
   if (!actor || !target) throw new Error("Could not resolve first turn and target");
   actor.ws.send(JSON.stringify({ type: "attack", weapon: "rifle", targetId: target.playerId }));
   const attacked = await waitFor(clients, m => m.type === "state" && m.players?.some(p => p.playerId === target.playerId && p.health < 100), "server-authoritative damage update");
-  console.log("Multiplayer test passed: match started; target HP =", attacked.players.find(p => p.playerId === target.playerId).health);
+  console.log("Six-player battle test passed: match started; target HP =", attacked.players.find(p => p.playerId === target.playerId).health);
 } finally {
-  for (const c of clients) { try { c.ws.close(); } catch {} }
+  for (const c of [...clients, overflow]) { try { c.ws.close(); } catch {} }
 }
