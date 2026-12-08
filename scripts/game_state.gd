@@ -308,6 +308,7 @@ const BATTLE_WIN_COINS := 80
 const BATTLE_LOSS_COINS := 15
 const POISON_TICK_DAMAGE := 7
 const COMMANDER_AVATARS := ["🪖", "👨🏻‍✈️", "🦅", "🐺", "🦁", "🎖️", "🤖", "🛡️"]
+const DEFAULT_AVATAR_INDEX := 0
 
 func _ready() -> void:
 	NATIONS = _build_nations()
@@ -331,7 +332,7 @@ func _load_progress() -> void:
 	commander_level = int(save.get_value("profile", "commander_level", 1))
 	resources = int(save.get_value("profile", "resources", 500))
 	coins = int(save.get_value("profile", "coins", 120))
-	commander_avatar_index = int(save.get_value("profile", "avatar_index", 0))
+	commander_avatar_index = int(save.get_value("profile", "avatar_index", DEFAULT_AVATAR_INDEX))
 	campaign_turn = int(save.get_value("campaign", "turn", 1))
 	mission_rewards_claimed = save.get_value("campaign", "mission_rewards_claimed", {})
 	weapon_upgrade = int(save.get_value("upgrades", "weapon", 0))
