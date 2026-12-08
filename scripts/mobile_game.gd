@@ -340,7 +340,7 @@ func _show_live_battle() -> void:
 		support.add_child(_button("MEDKIT", func(): _send({"type":"medkit"})))
 		content.add_child(support)
 	elif finished:
-		content.add_child(_button("BACK TO WORLD WAR", func(): battle_state.clear(); show_war(), true))
+		content.add_child(_button("BACK TO WORLD WAR", _return_to_war, true))
 	else:
 		content.add_child(_label("Waiting for the active commander…", 11, MUTED))
 	if not event_log.is_empty():
@@ -415,9 +415,9 @@ func show_arsenal() -> void:
 	upgrades.add_child(up_stack)
 	up_stack.add_child(_label("MILITARY UPGRADES", 11, GOLD))
 	up_stack.add_child(_label("Weapon power level %d / 3" % GameState.weapon_upgrade, 12, TEXT))
-	up_stack.add_child(_button("UPGRADE WEAPONS  ·  %d COINS" % GameState.upgrade_cost("weapon"), func(): GameState.buy_upgrade("weapon"); show_arsenal()))
+	up_stack.add_child(_button("UPGRADE WEAPONS  ·  %d COINS" % GameState.upgrade_cost("weapon"), _upgrade_weapons))
 	up_stack.add_child(_label("Defence level %d / 3" % GameState.armour_upgrade, 12, TEXT))
-	up_stack.add_child(_button("UPGRADE DEFENCE  ·  %d COINS" % GameState.upgrade_cost("armour"), func(): GameState.buy_upgrade("armour"); show_arsenal()))
+	up_stack.add_child(_button("UPGRADE DEFENCE  ·  %d COINS" % GameState.upgrade_cost("armour"), _upgrade_defence))
 	content.add_child(upgrades)
 
 func show_profile() -> void:
@@ -435,3 +435,15 @@ func show_profile() -> void:
 	grid.add_child(_card("XP", str(GameState.commander_xp), "NEXT LEVEL %d XP" % GameState.xp_for_next_level()))
 	content.add_child(_label("Global rankings and persistent online profiles are not connected yet.", 10, MUTED))
 	content.add_child(_button("RETURN TO WORLD WAR", func(): _navigate("war"), true))
+
+func _return_to_war() -> void:
+	battle_state.clear()
+	show_war()
+
+func _upgrade_weapons() -> void:
+	GameState.buy_upgrade("weapon")
+	show_arsenal()
+
+func _upgrade_defence() -> void:
+	GameState.buy_upgrade("armour")
+	show_arsenal()
