@@ -210,6 +210,7 @@ func show_menu() -> void:
 	stats.add_child(_card("NETWORK", "OFFLINE", "LOCAL PROTOTYPE"))
 	stats.add_child(_card("TERRITORIES", str(GameState.controlled_territory_count()), "UNDER YOUR CONTROL"))
 	stats.add_child(_card("RESOURCES", str(GameState.resources), "CAMPAIGN SUPPLY"))
+	stats.add_child(_card("COMMANDER RANK", GameState.commander_rank(), "LEVEL %d  ·  %d / %d XP" % [GameState.commander_level, GameState.commander_xp, GameState.xp_for_next_level()]))
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	content.add_child(spacer)
