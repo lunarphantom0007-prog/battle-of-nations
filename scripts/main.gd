@@ -38,7 +38,7 @@ func _build_shell() -> void:
 	root.add_child(top)
 
 	var brand := Label.new()
-	brand.text = "⚔  BATTLE OF NATIONS"
+	brand.text = "◈  GEO FAST"
 	brand.add_theme_font_size_override("font_size", 21)
 	brand.add_theme_color_override("font_color", TEXT)
 	brand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -116,7 +116,7 @@ func _build_shell() -> void:
 	var footer := HBoxContainer.new()
 	footer.custom_minimum_size.y = 36
 	footer.add_theme_constant_override("margin_left", 28)
-	footer.add_child(_label("BATTLE OF NATIONS  •  EARLY DEVELOPMENT BUILD", 10, MUTED))
+	footer.add_child(_label("GEO FAST  •  EARLY DEVELOPMENT BUILD", 10, MUTED))
 	page.add_child(footer)
 
 func _clear_content() -> void:
