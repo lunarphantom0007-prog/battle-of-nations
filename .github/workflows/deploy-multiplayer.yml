@@ -22,3 +22,7 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy
           workingDirectory: server
+      - name: Verify live HTTP and 2-player WebSocket battle
+        env:
+          WORKER_URL: https://geo-battle-multiplayer.lunarphantom101.workers.dev
+        run: node server/smoke-test.mjs
