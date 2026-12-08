@@ -2,14 +2,257 @@ extends Node
 
 signal state_changed
 
-const NATIONS := [
-	{"id":"usa","name":"UNITED STATES","flag":"🇺🇸","color":Color("#4d83c5"),"description":"Industrial power · +2 rifle damage","ability":"Rifle expertise"},
-	{"id":"uk","name":"UNITED KINGDOM","flag":"🇬🇧","color":Color("#7b82c9"),"description":"Elite units · 20% less damage while defending","ability":"Fortified doctrine"},
-	{"id":"india","name":"INDIA","flag":"🇮🇳","color":Color("#dc9651"),"description":"Large manpower · +10 deployment HP","ability":"Manpower reserve"},
-	{"id":"germany","name":"GERMANY","flag":"🇩🇪","color":Color("#b9a15b"),"description":"Engineering · +5 artillery damage","ability":"Precision artillery"},
-	{"id":"japan","name":"JAPAN","flag":"🇯🇵","color":Color("#d16c70"),"description":"Technology · +5 sniper damage","ability":"Precision marksmen"},
-	{"id":"brazil","name":"BRAZIL","flag":"🇧🇷","color":Color("#5da987"),"description":"Resources · +20% territory capture supplies","ability":"Resource network"}
-]
+var NATIONS: Array[Dictionary] = []
+
+const COUNTRY_DATA := """Afghanistan|AF
+Albania|AL
+Algeria|DZ
+Andorra|AD
+Angola|AO
+Antigua and Barbuda|AG
+Argentina|AR
+Armenia|AM
+Australia|AU
+Austria|AT
+Azerbaijan|AZ
+Bahamas|BS
+Bahrain|BH
+Bangladesh|BD
+Barbados|BB
+Belarus|BY
+Belgium|BE
+Belize|BZ
+Benin|BJ
+Bhutan|BT
+Bolivia|BO
+Bosnia and Herzegovina|BA
+Botswana|BW
+Brazil|BR
+Brunei|BN
+Bulgaria|BG
+Burkina Faso|BF
+Burundi|BI
+Cabo Verde|CV
+Cambodia|KH
+Cameroon|CM
+Canada|CA
+Central African Republic|CF
+Chad|TD
+Chile|CL
+China|CN
+Colombia|CO
+Comoros|KM
+Congo|CG
+Costa Rica|CR
+Cote d'Ivoire|CI
+Croatia|HR
+Cuba|CU
+Cyprus|CY
+Czechia|CZ
+Democratic Republic of the Congo|CD
+Denmark|DK
+Djibouti|DJ
+Dominica|DM
+Dominican Republic|DO
+Ecuador|EC
+Egypt|EG
+El Salvador|SV
+Equatorial Guinea|GQ
+Eritrea|ER
+Estonia|EE
+Eswatini|SZ
+Ethiopia|ET
+Fiji|FJ
+Finland|FI
+France|FR
+Gabon|GA
+Gambia|GM
+Georgia|GE
+Germany|DE
+Ghana|GH
+Greece|GR
+Grenada|GD
+Guatemala|GT
+Guinea|GN
+Guinea-Bissau|GW
+Guyana|GY
+Haiti|HT
+Honduras|HN
+Hungary|HU
+Iceland|IS
+India|IN
+Indonesia|ID
+Iran|IR
+Iraq|IQ
+Ireland|IE
+Israel|IL
+Italy|IT
+Jamaica|JM
+Japan|JP
+Jordan|JO
+Kazakhstan|KZ
+Kenya|KE
+Kiribati|KI
+Kuwait|KW
+Kyrgyzstan|KG
+Laos|LA
+Latvia|LV
+Lebanon|LB
+Lesotho|LS
+Liberia|LR
+Libya|LY
+Liechtenstein|LI
+Lithuania|LT
+Luxembourg|LU
+Madagascar|MG
+Malawi|MW
+Malaysia|MY
+Maldives|MV
+Mali|ML
+Malta|MT
+Marshall Islands|MH
+Mauritania|MR
+Mauritius|MU
+Mexico|MX
+Micronesia|FM
+Moldova|MD
+Monaco|MC
+Mongolia|MN
+Montenegro|ME
+Morocco|MA
+Mozambique|MZ
+Myanmar|MM
+Namibia|NA
+Nauru|NR
+Nepal|NP
+Netherlands|NL
+New Zealand|NZ
+Nicaragua|NI
+Niger|NE
+Nigeria|NG
+North Korea|KP
+North Macedonia|MK
+Norway|NO
+Oman|OM
+Pakistan|PK
+Palau|PW
+Palestine|PS
+Panama|PA
+Papua New Guinea|PG
+Paraguay|PY
+Peru|PE
+Philippines|PH
+Poland|PL
+Portugal|PT
+Qatar|QA
+Romania|RO
+Russia|RU
+Rwanda|RW
+Saint Kitts and Nevis|KN
+Saint Lucia|LC
+Saint Vincent and the Grenadines|VC
+Samoa|WS
+San Marino|SM
+Sao Tome and Principe|ST
+Saudi Arabia|SA
+Senegal|SN
+Serbia|RS
+Seychelles|SC
+Sierra Leone|SL
+Singapore|SG
+Slovakia|SK
+Slovenia|SI
+Solomon Islands|SB
+Somalia|SO
+South Africa|ZA
+South Korea|KR
+South Sudan|SS
+Spain|ES
+Sri Lanka|LK
+Sudan|SD
+Suriname|SR
+Sweden|SE
+Switzerland|CH
+Syria|SY
+Tajikistan|TJ
+Tanzania|TZ
+Thailand|TH
+Timor-Leste|TL
+Togo|TG
+Tonga|TO
+Trinidad and Tobago|TT
+Tunisia|TN
+Turkey|TR
+Turkmenistan|TM
+Tuvalu|TV
+Uganda|UG
+Ukraine|UA
+United Arab Emirates|AE
+United Kingdom|GB
+United States|US
+Uruguay|UY
+Uzbekistan|UZ
+Vanuatu|VU
+Vatican City|VA
+Venezuela|VE
+Vietnam|VN
+Yemen|YE
+Zambia|ZM
+Zimbabwe|ZW"""
+
+func _build_nations() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for line in COUNTRY_DATA.split("\n", false):
+		var fields := line.split("|")
+		if fields.size() != 2:
+			continue
+		var name := fields[0]
+		var code := fields[1]
+		var nation_id := code.to_lower()
+		if code == "US": nation_id = "usa"
+		elif code == "GB": nation_id = "uk"
+		elif code == "IN": nation_id = "india"
+		elif code == "DE": nation_id = "germany"
+		elif code == "JP": nation_id = "japan"
+		elif code == "BR": nation_id = "brazil"
+		var doctrine := "National doctrine"
+		var description := "National forces · standard military doctrine"
+		if nation_id == "usa":
+			doctrine = "Rifle expertise"
+			description = "Industrial power · +2 rifle damage"
+		elif nation_id == "uk":
+			doctrine = "Fortified doctrine"
+			description = "Elite units · 20% less damage while defending"
+		elif nation_id == "india":
+			doctrine = "Manpower reserve"
+			description = "Large manpower · +10 deployment HP"
+		elif nation_id == "germany":
+			doctrine = "Precision artillery"
+			description = "Engineering · +5 artillery damage"
+		elif nation_id == "japan":
+			doctrine = "Precision marksmen"
+			description = "Technology · +5 sniper damage"
+		elif nation_id == "brazil":
+			doctrine = "Resource network"
+			description = "Resources · +20% territory capture supplies"
+		var hue := float(abs(hash(code)) % 360) / 360.0
+		result.append({
+			"id": nation_id,
+			"code": code,
+			"name": name.to_upper(),
+			"flag": _country_flag(code),
+			"color": Color.from_hsv(hue, 0.38, 0.82),
+			"description": description,
+			"ability": doctrine
+		})
+	return result
+
+func _country_flag(code: String) -> String:
+	if code.length() != 2:
+		return "🌐"
+	var first := String.chr(0x1F1E6 + code.unicode_at(0) - 65)
+	var second := String.chr(0x1F1E6 + code.unicode_at(1) - 65)
+	return first + second
 
 const WEAPONS := [
 	{"id":"rifle","name":"ASSAULT RIFLE","damage":18,"ammo":99,"detail":"Reliable · balanced"},
@@ -56,6 +299,7 @@ var mission_rewards_claimed: Dictionary = {}
 const SAVE_PATH := "user://commander_profile.cfg"
 
 func _ready() -> void:
+	NATIONS = _build_nations()
 	_reset_territories()
 	_load_progress()
 
