@@ -188,8 +188,10 @@ func _card(title: String, value: String, note: String) -> PanelContainer:
 func show_menu() -> void:
 	_clear_content()
 	_heading("STRATEGIC COMMAND  /  01", "Your nation. Your campaign.", "Build your forces, secure territory and lead your nation to victory.")
-	var stats := HBoxContainer.new()
-	stats.add_theme_constant_override("separation", 14)
+	var stats := GridContainer.new()
+	stats.columns = 3
+	stats.add_theme_constant_override("h_separation", 14)
+	stats.add_theme_constant_override("v_separation", 10)
 	content.add_child(stats)
 	stats.add_child(_card("SELECTED NATION", GameState.state_summary(), "COMMANDER PROFILE"))
 	stats.add_child(_card("BATTLES WON", str(GameState.wins), "CAMPAIGN RECORD"))
@@ -248,7 +250,7 @@ func _choose_nation(nation: Dictionary) -> void:
 
 func show_map() -> void:
 	_clear_content()
-	_heading("THEATER OF OPERATIONS  /  03", "World command map", "A strategic overview. Territory control and conquest systems are planned for the next phase.")
+	_heading("THEATER OF OPERATIONS  /  03", "World command map", "A strategic overview of the campaign. Select a region in Territory Operations to launch an attack.")
 	var map_panel := PanelContainer.new()
 	map_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	map_panel.add_theme_stylebox_override("panel", _style(Color("#101e29"), LINE, 10))
@@ -262,7 +264,7 @@ func show_map() -> void:
 	world.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	world.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	stack.add_child(world)
-	stack.add_child(_label("SCHEMATIC MAP  /  TERRITORY OWNERSHIP & CONQUEST IN PHASE 2", 11, MUTED))
+	stack.add_child(_label("SCHEMATIC THEATER MAP  /  OPEN TERRITORY OPERATIONS TO CONQUER REGIONS", 11, MUTED))
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation", 12)
 	content.add_child(actions)
