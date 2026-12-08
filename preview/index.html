@@ -88,7 +88,7 @@ buildTiles();sync();drawNations();newMatchBase();renderBattle();log('Practice ar
 const $=id=>document.getElementById(id);
 let socket=null,roomState=null,playerId=localStorage.getItem('geoBattlePlayerId');
 if(!playerId){playerId=crypto.randomUUID();localStorage.setItem('geoBattlePlayerId',playerId)}
-$('serverUrl').value=localStorage.getItem('geoBattleServer')||'';
+$('serverUrl').value=localStorage.getItem('geoBattleServer')||'https://geo-battle-multiplayer.lunarphantom101.workers.dev';
 $('commanderName').value=localStorage.getItem('geoBattleName')||'Commander';
 function status(text,ok=false){$('onlineStatus').textContent=text;$('onlineStatus').className='pill '+(ok?'green':'')}
 function message(text){$('onlineMessage').textContent=text}
