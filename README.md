@@ -30,7 +30,7 @@ Worker endpoint: wss://geo-battle-multiplayer.lunarphantom101.workers.dev/room/R
 
 ## Honest current limitations
 
-- The currently selectable nation roster is an initial six-nation set, not yet the complete real-world country list.
+- The nation selector now includes 195 countries with generated national flags; six nations currently have distinct gameplay doctrines and the rest use the standard doctrine.
 - Native online room connection and battle UI are implemented but still need testing on physical Android devices.
 - Global accounts, persistent online profiles, diplomacy, ranked matchmaking, chat and worldwide leaderboards are not implemented yet.
 - No signed release APK is published yet.
