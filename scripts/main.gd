@@ -38,7 +38,7 @@ func _build_shell() -> void:
 	root.add_child(top)
 
 	var brand := Label.new()
-	brand.text = "◈  GEO FAST"
+	brand.text = "◈  GEO BATTLE"
 	brand.add_theme_font_size_override("font_size", 21)
 	brand.add_theme_color_override("font_color", TEXT)
 	brand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -52,13 +52,13 @@ func _build_shell() -> void:
 	top.add_child(status)
 
 	var commander_avatar := Label.new()
-	commander_avatar.text = "GF"
+	commander_avatar.text = "GB"
 	commander_avatar.custom_minimum_size = Vector2(42, 42)
 	commander_avatar.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	commander_avatar.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	commander_avatar.add_theme_font_size_override("font_size", 13)
 	commander_avatar.add_theme_color_override("font_color", ACCENT)
-	commander_avatar.add_theme_stylebox_override("normal", _panel_style(PANEL_ALT, ACCENT))
+	commander_avatar.add_theme_stylebox_override("normal", _style(PANEL_ALT, ACCENT, 21))
 	top.add_child(commander_avatar)
 
 	var rule := ColorRect.new()
@@ -126,7 +126,7 @@ func _build_shell() -> void:
 	var footer := HBoxContainer.new()
 	footer.custom_minimum_size.y = 36
 	footer.add_theme_constant_override("margin_left", 28)
-	footer.add_child(_label("GEO FAST  •  EARLY DEVELOPMENT BUILD", 10, MUTED))
+	footer.add_child(_label("GEO BATTLE  •  EARLY DEVELOPMENT BUILD", 10, MUTED))
 	page.add_child(footer)
 
 func _clear_content() -> void:
