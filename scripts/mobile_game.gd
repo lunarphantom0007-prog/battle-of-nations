@@ -32,6 +32,9 @@ var worker_url := SERVER
 
 func _ready() -> void:
 	selected_nation = GameState.selected_nation
+	if selected_nation.is_empty() and GameState.NATIONS.size() > 2:
+		selected_nation = GameState.NATIONS[2]
+		GameState.select_nation(selected_nation)
 	_build_shell()
 	show_war()
 
@@ -299,7 +302,7 @@ func _show_live_battle() -> void:
 	var state_stack := VBoxContainer.new()
 	state_panel.add_child(state_stack)
 	state_stack.add_child(_label("BATTLE STATUS", 9, GOLD))
-	state_stack.add_child(_label("MATCH COMPLETE" if finished else ("YOUR TURN" if current_id == player_id else "COMMANDER TURN"), 18, GREEN if current_id == player_id else TEXT))
+	state_stack.add_child(_label("MATCH COMPLETE" if finished else ("WAITING FOR HOST" if not started else ("YOUR TURN" if current_id == player_id else "COMMANDER TURN")), 18, GREEN if current_id == player_id else TEXT))
 	content.add_child(state_panel)
 	content.add_child(_label("COMMANDERS", 10, GOLD))
 	for p in players:
