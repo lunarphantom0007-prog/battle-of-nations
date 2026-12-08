@@ -24,7 +24,10 @@ var practice_feed: Array[String] = []
 
 func _ready() -> void:
 	_build_shell()
-	show_menu()
+	if GameState.selected_nation.is_empty():
+		show_nations()
+	else:
+		show_battle()
 
 func _build_shell() -> void:
 	var bg := ColorRect.new()
@@ -88,14 +91,15 @@ func _build_shell() -> void:
 	sidebar.add_theme_constant_override("margin_top", 24)
 	body.add_child(sidebar)
 
-	var section := _label("COMMAND", 11, ACCENT)
+	var section := _label("GAME MODES", 11, ACCENT)
 	sidebar.add_child(section)
-	sidebar.add_child(_nav_button("OVERVIEW", show_menu))
+	sidebar.add_child(_nav_button("BATTLE", show_battle))
+	sidebar.add_child(_nav_button("TERRITORY WARS", show_map))
+	sidebar.add_child(_label("PROGRESSION", 11, ACCENT))
+	sidebar.add_child(_nav_button("WEAPONS & SHOP", show_armory))
+	sidebar.add_child(_nav_button("LEADERBOARDS", show_leaderboard))
+	sidebar.add_child(_nav_button("COMMANDER", show_menu))
 	sidebar.add_child(_nav_button("SELECT NATION", show_nations))
-	sidebar.add_child(_nav_button("WORLD MAP", show_map))
-	sidebar.add_child(_nav_button("TERRITORY CAMPAIGN", show_campaign))
-	sidebar.add_child(_nav_button("ARMORY & UPGRADES", show_armory))
-	sidebar.add_child(_nav_button("BATTLE ARENA", show_battle))
 	sidebar.add_spacer(false)
 	sidebar.add_child(_label("BUILD  0.1.0  /  PROTOTYPE", 10, MUTED))
 
@@ -207,7 +211,7 @@ func _card(title: String, value: String, note: String) -> PanelContainer:
 
 func show_menu() -> void:
 	_clear_content()
-	_heading("STRATEGIC COMMAND  /  01", "Your nation. Your campaign.", "Build your forces, secure territory and lead your nation to victory.")
+	_heading("COMMANDER PROFILE", "Your commander.", "Track your rank, match record and nation identity.")
 	var stats := GridContainer.new()
 	stats.columns = 3
 	stats.add_theme_constant_override("h_separation", 14)
@@ -271,7 +275,7 @@ func _choose_nation(nation: Dictionary) -> void:
 
 func show_map() -> void:
 	_clear_content()
-	_heading("THEATER OF OPERATIONS  /  03", "World command map", "A strategic overview of the campaign. Select a region in Territory Operations to launch an attack.")
+	_heading("GLOBAL CONFLICT  /  HEX TERRITORY FRONT", "Territory Wars", "Expand your nation's influence. Select a region in Territory Operations to attack and capture it.")
 	var map_panel := PanelContainer.new()
 	map_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	map_panel.add_theme_stylebox_override("panel", _style(Color("#101e29"), LINE, 10))
@@ -285,7 +289,7 @@ func show_map() -> void:
 	world.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	world.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	stack.add_child(world)
-	stack.add_child(_label("SCHEMATIC THEATER MAP  /  OPEN TERRITORY OPERATIONS TO CONQUER REGIONS", 11, MUTED))
+	stack.add_child(_label("GLOBAL TERRITORY FRONT  /  SELECT TERRITORY OPERATIONS TO CAPTURE REGIONS", 11, MUTED))
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation", 12)
 	content.add_child(actions)
@@ -678,3 +682,31 @@ func _log_practice(message: String) -> void:
 	practice_feed.push_front(message)
 	while practice_feed.size() > 8:
 		practice_feed.pop_back()
+
+func show_leaderboard() -> void:
+	_clear_content()
+	_heading("GLOBAL RANKINGS  /  SEASON 01", "Leaderboards", "Local practice rankings. Global player rankings will connect when online services are added.")
+	var table_panel := PanelContainer.new()
+	table_panel.add_theme_stylebox_override("panel", _style(PANEL, LINE, 8))
+	content.add_child(table_panel)
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 0)
+	table_panel.add_child(stack)
+	var rows := [
+		{"name":"IRON WOLF","nation":"GERMANY","wins":920},
+		{"name":"NORTHSTAR","nation":"UNITED STATES","wins":810},
+		{"name":"RED COMET","nation":"JAPAN","wins":640},
+		{"name":"VANGUARD","nation":"UNITED KINGDOM","wins":540},
+		{"name":"YOU","nation":str(GameState.selected_nation.get("name","UNASSIGNED")),"wins":GameState.wins}
+	]
+	rows.sort_custom(func(a: Dictionary, b: Dictionary): return int(a.wins) > int(b.wins))
+	for i in range(rows.size()):
+		var row := HBoxContainer.new()
+		row.add_child(_label("#%02d" % (i + 1), 12, ACCENT))
+		row.add_child(_label(str(rows[i].name), 12, TEXT))
+		row.add_child(_label(str(rows[i].nation), 10, MUTED))
+		row.add_child(_label(str(rows[i].wins), 12, TEXT))
+		stack.add_child(row)
+	content.add_child(_label("PRACTICE DATA  ·  NOT CONNECTED TO A GLOBAL SERVER", 10, MUTED))
+	content.add_child(_button("BACK TO BATTLE  →", show_battle, true))
+
