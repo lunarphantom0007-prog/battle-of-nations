@@ -92,7 +92,7 @@ export class BattleRoom {
     const damage = weapon.damage + Math.floor(Math.random() * 7) - 3;
     this.hit(target, damage, actor);
     this.broadcast({ type: "system", message: actor.name + " hit " + target.name + " with " + msg.weapon.toUpperCase() + " for " + damage + " damage." });
-    await this.advance(state, players);
+    await this.advance(state, players, actor.playerId);
   }
   async support(ws, player, kind) {
     const state = await this.load(), players = this.players();
@@ -107,20 +107,27 @@ export class BattleRoom {
       actor.medkit--; actor.health = Math.min(actor.max, actor.health + 30);
     }
     this.broadcast({ type: "system", message: actor.name + (kind === "shield" ? " activated a shield." : " used a medkit.") });
-    await this.advance(state, players);
+    await this.advance(state, players, actor.playerId);
   }
   hit(target, damage, actor) {
     if (target.shield) { target.shield = false; this.broadcast({ type: "system", message: target.name + "'s shield absorbed the hit." }); return; }
     target.health = Math.max(0, target.health - damage);
     if (!target.health) { target.alive = false; actor.kills++; }
   }
-  async advance(state, players) {
+  async advance(state, players, actorId) {
     const alive = players.filter(p => p.alive);
     if (alive.length <= 1) {
       state.finished = true;
       this.broadcast({ type: "system", message: alive.length ? alive[0].name + " wins the battle!" : "Battle ended in a draw." });
     } else {
-      state.turn = (state.turn + 1) % alive.length;
+      // Select the next living commander after the actor in room order.
+      const actorIndex = players.findIndex(p => p.playerId === actorId);
+      let nextPlayer = null;
+      for (let step = 1; step <= players.length; step++) {
+        const candidate = players[(actorIndex + step) % players.length];
+        if (candidate && candidate.alive) { nextPlayer = candidate; break; }
+      }
+      state.turn = Math.max(0, alive.findIndex(p => p.playerId === nextPlayer?.playerId));
       if (state.turn === 0) state.round++;
     }
     this.savePlayers(players); await this.save(state); this.broadcastState();
