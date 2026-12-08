@@ -12,7 +12,10 @@ Playable local campaign prototype:
 - Attack / capture flow for unclaimed regions
 - Turn-based local combat with three weapon classes and ammunition limits
 - Basic enemy counterattack AI, defend action, victory and defeat states
-- Resource rewards when a territory is captured
+- Resource rewards when a territory is captured, with a nation-specific bonus for Brazil
+- Six nation doctrines with combat and deployment bonuses
+- Armory screen with three weapon-system and field-armour upgrade levels
+- Permanent upgrades purchased with campaign resources and saved locally
 - Local save for nation, battle record, resources and territory ownership
 - GitHub Actions Godot headless import and launch validation
 
@@ -25,7 +28,7 @@ Playable local campaign prototype:
 
 ## Current limitations
 
-This is still an early offline prototype. The map is schematic, not a geographically accurate political map. Combat is turn-based UI combat rather than real-time troop simulation. Territory ownership is local to the device; there is no online synchronization, accounts, matchmaking, server-authoritative combat, alliances, ads, purchases, or Android export build yet.
+This is still an early offline prototype. The map is schematic, not a geographically accurate political map. Combat is turn-based UI combat rather than real-time troop simulation. Territory ownership and upgrades are local to the device; there is no online synchronization, accounts, matchmaking, server-authoritative combat, alliances, ads, purchases, or Android export build yet.
 
 ## Roadmap
 
