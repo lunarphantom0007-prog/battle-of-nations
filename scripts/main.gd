@@ -12,6 +12,15 @@ const RED := Color("#d86e6e")
 
 var content: VBoxContainer
 var page_label: Label
+var practice_players: Array[Dictionary] = []
+var practice_turn_index := 0
+var practice_round := 1
+var practice_target_index := 1
+var practice_ammo := {"rifle": 99, "sniper": 5, "artillery": 3}
+var practice_shields := 1
+var practice_medkits := 1
+var practice_finished := false
+var practice_feed: Array[String] = []
 
 func _ready() -> void:
 	_build_shell()
@@ -407,69 +416,265 @@ func _launch_territory_battle(territory_id: String) -> void:
 func show_battle() -> void:
 	_clear_content()
 	if GameState.selected_nation.is_empty():
-		_heading("BATTLE ARENA  /  DEPLOYMENT REQUIRED", "Choose a nation first", "Your commander profile must be assigned before deployment.")
+		_heading("BATTLE ROYALE  /  DEPLOYMENT REQUIRED", "Choose your nation", "Select a nation before joining the battlefield.")
 		content.add_child(_button("SELECT NATION  →", show_nations, true))
 		return
-	_heading("LIVE ENGAGEMENT  /  OPERATION IRON FRONT", "Battle arena", "Turn-based combat prototype · Local AI opponent")
-	if GameState.selected_target_id != "":
-		for territory in GameState.territories:
-			if territory.id == GameState.selected_target_id:
-				content.add_child(_label("OBJECTIVE  /  %s" % territory.name, 12, ACCENT))
-				break
-	var combatants := HBoxContainer.new()
-	combatants.add_theme_constant_override("separation", 14)
-	content.add_child(combatants)
-	combatants.add_child(_combatant_card("%s  %s" % [GameState.selected_nation.flag, GameState.selected_nation.name], GameState.player_hp, true))
-	combatants.add_child(_combatant_card("🔴  OPPOSING FORCES", GameState.enemy_hp, false))
-	content.add_child(_label("TURN %02d     •     %s" % [GameState.turn_number, "ENGAGEMENT COMPLETE" if GameState.battle_over else "YOUR ACTION"], 11, ACCENT))
+	if practice_players.is_empty():
+		_start_practice_match()
+		return
+	_render_practice_match()
+
+func _start_practice_match() -> void:
+	practice_players.clear()
+	practice_round = 1
+	practice_turn_index = 0
+	practice_target_index = 1
+	practice_ammo = {"rifle": 99, "sniper": 5, "artillery": 3}
+	practice_shields = 1
+	practice_medkits = 1
+	practice_finished = false
+	practice_feed.clear()
+	var player_hp := GameState.max_player_hp()
+	practice_players.append({"name": "YOU", "nation": GameState.selected_nation, "hp": player_hp, "max_hp": player_hp, "alive": true, "shield": false, "is_player": true, "eliminations": 0})
+	var rival_names := ["NORTHSTAR", "IRON WOLF", "RED COMET", "VANGUARD", "NIGHT HAWK"]
+	var rival_index := 0
+	for nation in GameState.NATIONS:
+		if str(nation.id) == str(GameState.selected_nation.id):
+			continue
+		practice_players.append({"name": rival_names[rival_index], "nation": nation, "hp": 100, "max_hp": 100, "alive": true, "shield": false, "is_player": false, "eliminations": 0})
+		rival_index += 1
+	_log_practice("Match found. Five practice commanders deployed.")
+	_render_practice_match()
+
+func _render_practice_match() -> void:
+	_clear_content()
+	_heading("QUICK MATCH  /  BATTLE ROYALE", "Outlast every rival.", "Practice match against five local commanders. Select a target, choose a weapon and survive.")
+	var summary := HBoxContainer.new()
+	summary.add_theme_constant_override("separation", 12)
+	content.add_child(summary)
+	summary.add_child(_card("ROUND", str(practice_round), "TURN-BASED MATCH"))
+	summary.add_child(_card("COMMANDERS", "%d ALIVE" % _practice_alive_count(), "LAST ONE STANDING"))
+	summary.add_child(_card("YOUR HEALTH", "%d HP" % int(practice_players[0].hp), "DEPLOYMENT STATUS"))
+	content.add_child(_label("BATTLEFIELD  /  SELECT AN OPPONENT TO TARGET", 11, ACCENT))
+	var roster := GridContainer.new()
+	roster.columns = 3
+	roster.add_theme_constant_override("h_separation", 12)
+	roster.add_theme_constant_override("v_separation", 12)
+	content.add_child(roster)
+	for i in range(practice_players.size()):
+		var fighter: Dictionary = practice_players[i]
+		var alive := bool(fighter.alive)
+		var is_target := i == practice_target_index
+		var friendly := i == 0
+		var panel := PanelContainer.new()
+		panel.custom_minimum_size = Vector2(190, 118)
+		panel.add_theme_stylebox_override("panel", _style(PANEL, ACCENT if is_target else (GREEN if friendly else (RED if alive else LINE)), 8))
+		roster.add_child(panel)
+		var stack := VBoxContainer.new()
+		stack.add_theme_constant_override("separation", 4)
+		panel.add_child(stack)
+		stack.add_child(_label("%s  %s" % [str(fighter.nation.flag), str(fighter.name)], 12, TEXT))
+		stack.add_child(_label("ELIMINATED" if not alive else ("%d / %d HP" % [int(fighter.hp), int(fighter.max_hp)]), 10, RED if not alive else GREEN))
+		var bar := ProgressBar.new()
+		bar.max_value = int(fighter.max_hp)
+		bar.value = int(fighter.hp)
+		bar.show_percentage = false
+		bar.custom_minimum_size.y = 10
+		stack.add_child(bar)
+		stack.add_child(_label("ELIMINATIONS  %d" % int(fighter.eliminations), 9, MUTED))
+		var target_button := _button("YOUR COMMANDER" if friendly else ("TARGET SELECTED" if is_target else "SELECT TARGET"), func(): _set_practice_target(i))
+		target_button.disabled = friendly or not alive or practice_finished
+		target_button.custom_minimum_size.x = 0
+		stack.add_child(target_button)
 	var message := PanelContainer.new()
-	message.add_theme_stylebox_override("panel", _style(PANEL, LINE, 6))
+	message.add_theme_stylebox_override("panel", _style(PANEL_ALT, LINE, 7))
 	content.add_child(message)
-	message.add_child(_label(GameState.last_message, 12, TEXT))
-	if GameState.battle_over:
-		var result := _label("VICTORY — MISSION ACCOMPLISHED" if GameState.enemy_hp <= 0 else "DEFEAT — REGROUP YOUR FORCES", 18, GREEN if GameState.enemy_hp <= 0 else RED)
-		content.add_child(result)
-		content.add_child(_button("DEPLOY AGAIN", _restart_battle, true))
-	else:
-		content.add_child(_label("SELECT WEAPON", 11, MUTED))
-		var weapons := HBoxContainer.new()
-		weapons.add_theme_constant_override("separation", 12)
-		content.add_child(weapons)
+	message.add_child(_label("MATCH LOG  ·  " + (practice_feed[0] if not practice_feed.is_empty() else "Battle ready."), 11, TEXT))
+	if practice_finished:
+		var won := bool(practice_players[0].alive)
+		content.add_child(_label("VICTORY  ·  LAST COMMANDER STANDING" if won else "DEFEAT  ·  YOUR FORCES WERE ELIMINATED", 20, GREEN if won else RED))
+		content.add_child(_button("FIND ANOTHER MATCH  →", _start_practice_match, true))
+		return
+	var is_player_turn := practice_turn_index == 0
+	content.add_child(_label("ROUND %02d  ·  %s" % [practice_round, "YOUR TURN" if is_player_turn else "OPPONENT TURN"], 11, ACCENT))
+	if is_player_turn:
+		content.add_child(_label("WEAPON SLOTS  /  SELECT YOUR ATTACK", 11, MUTED))
+		var weapon_row := HBoxContainer.new()
+		weapon_row.add_theme_constant_override("separation", 10)
+		content.add_child(weapon_row)
 		for weapon in GameState.WEAPONS:
-			var remaining := int(GameState.ammo[weapon.id])
-			var action := func(): _fire(weapon.id)
-			var btn := _button("%s  ·  %d AMMO" % [weapon.name, remaining], action)
-			btn.disabled = remaining <= 0
-			weapons.add_child(btn)
-		content.add_child(_button("HOLD POSITION  /  DEFEND", _defend))
+			var weapon_id := str(weapon.id)
+			var remaining := int(practice_ammo.get(weapon_id, 0))
+			var btn := _button("%s  ·  %d AMMO" % [str(weapon.name), remaining], func(): _practice_attack(weapon_id), true)
+			btn.disabled = remaining <= 0 or not bool(practice_players[practice_target_index].alive)
+			weapon_row.add_child(btn)
+		var support := HBoxContainer.new()
+		support.add_theme_constant_override("separation", 10)
+		content.add_child(support)
+		var shield_btn := _button("SHIELD  ·  %d LEFT" % practice_shields, _practice_shield)
+		shield_btn.disabled = practice_shields <= 0
+		support.add_child(shield_btn)
+		var medkit_btn := _button("MEDKIT  ·  %d LEFT" % practice_medkits, _practice_medkit)
+		medkit_btn.disabled = practice_medkits <= 0 or int(practice_players[0].hp) >= int(practice_players[0].max_hp)
+		support.add_child(medkit_btn)
+	else:
+		content.add_child(_label("%s is taking a turn..." % str(practice_players[practice_turn_index].name), 14, MUTED))
+	content.add_child(_button("RESTART MATCH", _start_practice_match))
 
-func _combatant_card(name: String, hp: int, friendly: bool) -> PanelContainer:
-	var panel := PanelContainer.new()
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.custom_minimum_size.y = 110
-	panel.add_theme_stylebox_override("panel", _style(PANEL, GREEN if friendly else RED, 8))
-	var stack := VBoxContainer.new()
-	stack.add_theme_constant_override("separation", 8)
-	panel.add_child(stack)
-	stack.add_child(_label(name, 12, TEXT))
-	stack.add_child(_label("UNIT INTEGRITY", 10, MUTED))
-	var bar := ProgressBar.new()
-	bar.max_value = GameState.max_player_hp() if friendly else GameState.enemy_max_hp
-	bar.value = hp
-	bar.show_percentage = false
-	bar.custom_minimum_size.y = 14
-	stack.add_child(bar)
-	stack.add_child(_label("%d / %d HP" % [hp, GameState.max_player_hp() if friendly else GameState.enemy_max_hp], 15, GREEN if friendly else RED))
-	return panel
+func _set_practice_target(index: int) -> void:
+	if index <= 0 or index >= practice_players.size() or not bool(practice_players[index].alive):
+		return
+	practice_target_index = index
+	_render_practice_match()
 
-func _fire(weapon_id: String) -> void:
-	GameState.use_weapon(weapon_id)
-	show_battle()
+func _practice_attack(weapon_id: String) -> void:
+	if practice_finished or practice_turn_index != 0 or int(practice_ammo.get(weapon_id, 0)) <= 0:
+		return
+	var target: Dictionary = practice_players[practice_target_index]
+	if not bool(target.alive):
+		return
+	var weapon: Dictionary = {}
+	for item in GameState.WEAPONS:
+		if str(item.id) == weapon_id:
+			weapon = item
+			break
+	if weapon.is_empty():
+		return
+	practice_ammo[weapon_id] = int(practice_ammo[weapon_id]) - 1
+	var damage := int(weapon.damage) + randi_range(-3, 6) + GameState.weapon_upgrade * 3
+	var nation_id := str(GameState.selected_nation.id)
+	if nation_id == "usa" and weapon_id == "rifle":
+		damage += 3
+	elif nation_id == "germany" and weapon_id == "artillery":
+		damage += 5
+	elif nation_id == "japan" and weapon_id == "sniper":
+		damage += 5
+	_apply_practice_damage(practice_target_index, damage, 0)
+	_log_practice("You used %s on %s for %d damage." % [str(weapon.name), str(target.name), damage])
+	_advance_practice_turn()
 
-func _defend() -> void:
-	GameState.defend()
-	show_battle()
+func _practice_shield() -> void:
+	if practice_finished or practice_turn_index != 0 or practice_shields <= 0:
+		return
+	practice_shields -= 1
+	practice_players[0]["shield"] = true
+	_log_practice("Shield activated. The next incoming hit will be absorbed.")
+	_advance_practice_turn()
 
-func _restart_battle() -> void:
-	GameState.start_battle(GameState.selected_target_id)
-	show_battle()
+func _practice_medkit() -> void:
+	if practice_finished or practice_turn_index != 0 or practice_medkits <= 0:
+		return
+	var hp := int(practice_players[0].hp)
+	var max_hp := int(practice_players[0].max_hp)
+	if hp >= max_hp:
+		return
+	practice_medkits -= 1
+	practice_players[0]["hp"] = mini(max_hp, hp + 30)
+	_log_practice("Medkit restored 30 health.")
+	_advance_practice_turn()
+
+func _apply_practice_damage(target_index: int, damage: int, attacker_index: int) -> void:
+	if target_index < 0 or target_index >= practice_players.size():
+		return
+	var target: Dictionary = practice_players[target_index]
+	if not bool(target.alive):
+		return
+	if bool(target.shield):
+		target["shield"] = false
+		_log_practice("%s shield absorbed the attack." % str(target.name))
+		return
+	var hp := maxi(0, int(target.hp) - damage)
+	target["hp"] = hp
+	if hp == 0:
+		target["alive"] = false
+		if attacker_index == 0:
+			practice_players[0]["eliminations"] = int(practice_players[0].eliminations) + 1
+			GameState.resources += 35
+			_log_practice("%s eliminated. +35 supplies." % str(target.name))
+		else:
+			_log_practice("%s was eliminated." % str(target.name))
+
+func _advance_practice_turn() -> void:
+	if _practice_alive_count() <= 1:
+		_finish_practice_match()
+		_render_practice_match()
+		return
+	var previous := practice_turn_index
+	var next := practice_turn_index
+	for step in range(1, practice_players.size() + 1):
+		var candidate := (previous + step) % practice_players.size()
+		if bool(practice_players[candidate].alive):
+			next = candidate
+			break
+	if next <= previous:
+		practice_round += 1
+	practice_turn_index = next
+	if practice_turn_index == 0:
+		_render_practice_match()
+		return
+	_render_practice_match()
+	_practice_bot_turn()
+
+func _practice_bot_turn() -> void:
+	if practice_finished or practice_turn_index == 0:
+		return
+	var actor: Dictionary = practice_players[practice_turn_index]
+	var targets: Array[int] = []
+	for i in range(practice_players.size()):
+		if i != practice_turn_index and bool(practice_players[i].alive):
+			targets.append(i)
+	if targets.is_empty():
+		_finish_practice_match()
+		_render_practice_match()
+		return
+	targets.sort_custom(func(a: int, b: int): return int(practice_players[a].hp) < int(practice_players[b].hp))
+	var target_index: int = targets[0]
+	var damage := randi_range(12, 25)
+	if str(actor.nation.id) == "germany":
+		damage += 2
+	_apply_practice_damage(target_index, damage, practice_turn_index)
+	_log_practice("%s attacked %s for %d damage." % [str(actor.name), str(practice_players[target_index].name), damage])
+	if _practice_alive_count() <= 1:
+		_finish_practice_match()
+		_render_practice_match()
+		return
+	var previous := practice_turn_index
+	var next := practice_turn_index
+	for step in range(1, practice_players.size() + 1):
+		var candidate := (previous + step) % practice_players.size()
+		if bool(practice_players[candidate].alive):
+			next = candidate
+			break
+	if next <= previous:
+		practice_round += 1
+	practice_turn_index = next
+	if practice_turn_index == 0:
+		_render_practice_match()
+	else:
+		_render_practice_match()
+		_practice_bot_turn()
+
+func _finish_practice_match() -> void:
+	practice_finished = true
+	if bool(practice_players[0].alive):
+		GameState.wins += 1
+		GameState.resources += 100
+		GameState._award_commander_xp(100)
+		_log_practice("VICTORY. Last commander standing. +100 supplies.")
+	else:
+		GameState.losses += 1
+		GameState._award_commander_xp(25)
+		_log_practice("Defeat. Your commander was eliminated.")
+	GameState._save_progress()
+
+func _practice_alive_count() -> int:
+	var count := 0
+	for fighter in practice_players:
+		if bool(fighter.alive):
+			count += 1
+	return count
+
+func _log_practice(message: String) -> void:
+	practice_feed.push_front(message)
+	while practice_feed.size() > 8:
+		practice_feed.pop_back()
