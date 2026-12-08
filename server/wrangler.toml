@@ -9,3 +9,5 @@ class_name = "BattleRoom"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["BattleRoom"]
+
+# Room state is coordinated by a SQLite-backed Durable Object per room code.
