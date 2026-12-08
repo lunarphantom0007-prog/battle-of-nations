@@ -415,12 +415,12 @@ func _combatant_card(name: String, hp: int, friendly: bool) -> PanelContainer:
 	stack.add_child(_label(name, 12, TEXT))
 	stack.add_child(_label("UNIT INTEGRITY", 10, MUTED))
 	var bar := ProgressBar.new()
-	bar.max_value = GameState.max_player_hp() if friendly else 100
+	bar.max_value = GameState.max_player_hp() if friendly else GameState.enemy_max_hp
 	bar.value = hp
 	bar.show_percentage = false
 	bar.custom_minimum_size.y = 14
 	stack.add_child(bar)
-	stack.add_child(_label("%d / %d HP" % [hp, GameState.max_player_hp() if friendly else 100], 15, GREEN if friendly else RED))
+	stack.add_child(_label("%d / %d HP" % [hp, GameState.max_player_hp() if friendly else GameState.enemy_max_hp], 15, GREEN if friendly else RED))
 	return panel
 
 func _fire(weapon_id: String) -> void:
