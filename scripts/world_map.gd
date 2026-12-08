@@ -9,7 +9,9 @@ const RED := Color("#d86e6e")
 
 func _ready() -> void:
 	custom_minimum_size = Vector2(640, 330)
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	if not GameState.state_changed.is_connected(queue_redraw):
+		GameState.state_changed.connect(queue_redraw)
 
 func _draw() -> void:
 	var s := size
@@ -57,7 +59,27 @@ func _draw() -> void:
 	_marker(Vector2(0.29,0.68), "S. AMERICA", BLUE)
 	_marker(Vector2(0.53,0.52), "AFRICA", GOLD)
 	_marker(Vector2(0.84,0.55), "OCEANIA", RED)
+	_draw_campaign_markers()
 	draw_string(ThemeDB.fallback_font, Vector2(12, 20), "TACTICAL WORLD GRID  /  SCHEMATIC", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#9db4c1"))
+	draw_string(ThemeDB.fallback_font, Vector2(12, size.y - 12), "GOLD  CONTROLLED     RED  HOSTILE     GREY  UNCLAIMED", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#9db4c1"))
+
+func _draw_campaign_markers() -> void:
+	var positions := [
+		Vector2(0.51, 0.23), Vector2(0.43, 0.19), Vector2(0.49, 0.25),
+		Vector2(0.53, 0.49), Vector2(0.66, 0.37), Vector2(0.79, 0.27)
+	]
+	for i in range(mini(GameState.territories.size(), positions.size())):
+		var territory: Dictionary = GameState.territories[i]
+		var point: Vector2 = positions[i]
+		var marker_color := Color("#526577")
+		if GameState.is_player_territory(territory):
+			marker_color = GOLD
+		elif str(territory.owner) != "":
+			marker_color = RED
+		var p := Vector2(point.x * size.x, point.y * size.y)
+		draw_circle(p, 7.0, Color("#0a1018"))
+		draw_circle(p, 4.5, marker_color)
+		draw_arc(p, 9.0, 0.0, TAU, 20, marker_color, 1.2, true)
 
 func _draw_land(points: Array[Vector2]) -> void:
 	var scaled := PackedVector2Array()
