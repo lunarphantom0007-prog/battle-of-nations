@@ -375,22 +375,40 @@ func _nation_for_id(nation_id: String) -> Dictionary:
 
 func show_nation() -> void:
 	_clear()
-	_heading("NATION IDENTITY", "Choose your nation", "Your flag represents you in the world battle. Select a nation before joining a room.")
+	_heading("NATION IDENTITY", "Choose your nation", "Search all 195 countries and select the flag you will represent.")
+	var search := LineEdit.new()
+	search.placeholder_text = "Search country…"
+	search.custom_minimum_size.y = 44
+	content.add_child(search)
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 7)
+	content.add_child(list)
+	search.text_changed.connect(func(query: String): _render_nation_rows(list, query))
+	_render_nation_rows(list, "")
+
+func _render_nation_rows(list: VBoxContainer, query: String) -> void:
+	for child in list.get_children():
+		child.queue_free()
+	var needle := query.strip_edges().to_upper()
 	for nation in GameState.NATIONS:
+		if needle != "" and not str(nation.name).contains(needle):
+			continue
 		var panel := _panel()
 		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 12)
+		row.add_theme_constant_override("separation", 10)
 		panel.add_child(row)
-		row.add_child(_label(str(nation.flag), 28, TEXT))
+		row.add_child(_label(str(nation.flag), 25, TEXT))
 		var details := VBoxContainer.new()
 		details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		details.add_child(_label(str(nation.name), 12, TEXT))
-		details.add_child(_label(str(nation.description), 10, MUTED))
+		details.add_child(_label(str(nation.name), 11, TEXT))
+		details.add_child(_label(str(nation.ability), 9, MUTED))
 		row.add_child(details)
 		var select := _button("SELECT", func(): _choose_nation(nation))
-		select.custom_minimum_size.x = 86
+		select.custom_minimum_size.x = 78
 		row.add_child(select)
-		content.add_child(panel)
+		list.add_child(panel)
+	if list.get_child_count() == 0:
+		list.add_child(_label("No country found.", 11, MUTED))
 	content.add_child(_button("BACK TO WORLD WAR", func(): _navigate("war"), true))
 
 func _choose_nation(nation: Dictionary) -> void:
