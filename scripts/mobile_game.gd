@@ -30,6 +30,7 @@ var selected_nation: Dictionary = {}
 var nation_grid: GridContainer
 var worker_url := SERVER
 var ai_battle_active := false
+var sound_enabled := true
 
 func _ready() -> void:
 	selected_nation = GameState.selected_nation
@@ -85,6 +86,14 @@ func _build_shell() -> void:
 	status_label.add_theme_font_size_override("font_size", 10)
 	status_label.add_theme_color_override("font_color", GREEN)
 	top.add_child(status_label)
+	var sound_button := Button.new()
+	sound_button.text = "🔊"
+	sound_button.custom_minimum_size = Vector2(42, 38)
+	sound_button.pressed.connect(func():
+		sound_enabled = not sound_enabled
+		sound_button.text = "🔊" if sound_enabled else "🔇"
+	)
+	top.add_child(sound_button)
 	var divider := ColorRect.new()
 	divider.color = LINE
 	divider.custom_minimum_size.y = 1
@@ -295,6 +304,8 @@ func _cycle_avatar() -> void:
 	show_profile()
 
 func _play_sfx(kind: String) -> void:
+	if not sound_enabled:
+		return
 	var player := AudioStreamPlayer.new()
 	var stream := AudioStreamWAV.new()
 	stream.format = AudioStreamWAV.FORMAT_16_BITS
@@ -560,7 +571,8 @@ func _choose_nation(nation: Dictionary) -> void:
 func show_arsenal() -> void:
 	_clear()
 	_heading("COUNTRY MILITARY", "Arsenal & upgrades", "Manage your weapons and improve your nation's military power.")
-	content.add_child(_card("AVAILABLE COINS", str(GameState.resources), "EARNED FROM BATTLES / CURRENT LOCAL BUILD"))
+	content.add_child(_card("AVAILABLE COINS", str(GameState.coins), "WIN +80  ·  LOSS +15"))
+	content.add_child(_card("SUPPLY RESOURCES", str(GameState.resources), "CAMPAIGN TERRITORY INCOME"))
 	for weapon in GameState.WEAPONS:
 		var panel := _panel()
 		var stack := VBoxContainer.new()
