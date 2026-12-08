@@ -200,7 +200,6 @@ func show_war() -> void:
 	var hero := _panel()
 	hero.add_theme_stylebox_override("panel", _style(Color("#142b3c"), GOLD, 12))
 	var hero_stack := VBoxContainer.new()
-	hero_stack()
 	hero.add_child(hero_stack)
 	hero_stack.add_child(_label("GLOBAL BATTLEFIELD", 10, GOLD))
 	hero_stack.add_child(_label("One nation. One commander. One battlefield.", 18, TEXT))
