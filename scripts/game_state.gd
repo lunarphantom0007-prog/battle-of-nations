@@ -27,8 +27,35 @@ var losses := 0
 var battle_over := false
 var last_message := "Choose your nation and prepare for battle."
 
+const SAVE_PATH := "user://commander_profile.cfg"
+
+func _ready() -> void:
+	_load_progress()
+
+func _load_progress() -> void:
+	var save := ConfigFile.new()
+	if save.load(SAVE_PATH) != OK:
+		return
+	wins = int(save.get_value("profile", "wins", 0))
+	losses = int(save.get_value("profile", "losses", 0))
+	var nation_id := str(save.get_value("profile", "nation_id", ""))
+	for nation in NATIONS:
+		if nation.id == nation_id:
+			selected_nation = nation
+			break
+
+func _save_progress() -> void:
+	var save := ConfigFile.new()
+	save.set_value("profile", "wins", wins)
+	save.set_value("profile", "losses", losses)
+	save.set_value("profile", "nation_id", str(selected_nation.get("id", "")))
+	var error := save.save(SAVE_PATH)
+	if error != OK:
+		push_warning("Could not save commander profile: %s" % error)
+
 func select_nation(nation: Dictionary) -> void:
 	selected_nation = nation
+	_save_progress()
 	state_changed.emit()
 
 func start_battle() -> void:
@@ -59,6 +86,7 @@ func use_weapon(weapon_id: String) -> void:
 	if enemy_hp <= 0:
 		battle_over = true
 		wins += 1
+		_save_progress()
 		last_message += " Victory is yours."
 	else:
 		_enemy_turn()
@@ -83,6 +111,7 @@ func _enemy_turn(defending := false) -> void:
 	if player_hp <= 0:
 		battle_over = true
 		losses += 1
+		_save_progress()
 		last_message += " Your forces have been defeated."
 
 func state_summary() -> String:
