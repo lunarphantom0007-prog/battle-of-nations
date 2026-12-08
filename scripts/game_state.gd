@@ -43,6 +43,14 @@ var losses := 0
 var battle_over := false
 var last_message := "Choose your nation and prepare for battle."
 
+const CAMPAIGN_MISSIONS := [
+	{"id":"first_conquest","title":"FIRST CONQUEST","description":"Bring 2 regions under your control.","target":2,"reward":150},
+	{"id":"regional_power","title":"REGIONAL POWER","description":"Control 4 regions at the same time.","target":4,"reward":300},
+	{"id":"continental_dominance","title":"CONTINENTAL DOMINANCE","description":"Control all 6 campaign regions.","target":6,"reward":600}
+]
+
+var mission_rewards_claimed: Dictionary = {}
+
 const SAVE_PATH := "user://commander_profile.cfg"
 
 func _ready() -> void:
@@ -64,6 +72,7 @@ func _load_progress() -> void:
 	losses = int(save.get_value("profile", "losses", 0))
 	resources = int(save.get_value("profile", "resources", 500))
 	campaign_turn = int(save.get_value("campaign", "turn", 1))
+	mission_rewards_claimed = save.get_value("campaign", "mission_rewards_claimed", {})
 	weapon_upgrade = int(save.get_value("upgrades", "weapon", 0))
 	armour_upgrade = int(save.get_value("upgrades", "armour", 0))
 	var nation_id := str(save.get_value("profile", "nation_id", ""))
@@ -83,6 +92,7 @@ func _save_progress() -> void:
 	save.set_value("profile", "losses", losses)
 	save.set_value("profile", "resources", resources)
 	save.set_value("campaign", "turn", campaign_turn)
+	save.set_value("campaign", "mission_rewards_claimed", mission_rewards_claimed)
 	save.set_value("profile", "nation_id", str(selected_nation.get("id", "")))
 	save.set_value("upgrades", "weapon", weapon_upgrade)
 	save.set_value("upgrades", "armour", armour_upgrade)
@@ -216,6 +226,28 @@ func state_summary() -> String:
 	if selected_nation.is_empty():
 		return "No nation selected"
 	return "%s %s" % [selected_nation.flag, selected_nation.name]
+
+func mission_is_complete(mission: Dictionary) -> bool:
+	return controlled_territory_count() >= int(mission.get("target", 0))
+
+func mission_is_claimed(mission_id: String) -> bool:
+	return bool(mission_rewards_claimed.get(mission_id, false))
+
+func claim_mission(mission_id: String) -> bool:
+	for mission in CAMPAIGN_MISSIONS:
+		if str(mission.id) != mission_id:
+			continue
+		if mission_is_claimed(mission_id) or not mission_is_complete(mission):
+			last_message = "Mission requirements are not complete or reward was already claimed."
+			return false
+		var reward := int(mission.reward)
+		resources += reward
+		mission_rewards_claimed[mission_id] = true
+		last_message = "%s completed. +%d supply resources secured." % [mission.title, reward]
+		_save_progress()
+		state_changed.emit()
+		return true
+	return false
 
 func advance_campaign_turn() -> void:
 	if selected_nation.is_empty():
