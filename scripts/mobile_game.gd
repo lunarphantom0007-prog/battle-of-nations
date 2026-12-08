@@ -93,7 +93,7 @@ func _build_shell() -> void:
 	sound_button.pressed.connect(func():
 		sound_enabled = not sound_enabled
 		sound_button.text = "🔊" if sound_enabled else "🔇"
-		if sound_enabled and ai_battle_active:
+		if sound_enabled and ai_battle_active and not GameState.battle_over:
 			_start_battle_music()
 		elif not sound_enabled:
 			_stop_battle_music()
@@ -145,6 +145,8 @@ func _add_nav(label_text: String, destination: String) -> void:
 	footer.add_child(button)
 
 func _navigate(destination: String) -> void:
+	if destination != "ai":
+		_stop_battle_music()
 	page = destination
 	for child in get_children():
 		remove_child(child)
@@ -269,6 +271,8 @@ func show_war() -> void:
 
 func show_ai_battle() -> void:
 	_clear()
+	if GameState.battle_over:
+		_stop_battle_music()
 	if not ai_battle_active:
 		_heading("SINGLE PLAYER  ·  VS COMPUTER", "AI battle", "Your country faces an AI-controlled opponent.")
 		var chosen := selected_nation if not selected_nation.is_empty() else GameState.NATIONS[2]
