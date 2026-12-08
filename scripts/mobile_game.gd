@@ -1,0 +1,438 @@
+extends Control
+
+const BG := Color("#07111d")
+const PANEL := Color("#101f2e")
+const PANEL2 := Color("#172b3d")
+const LINE := Color("#294154")
+const TEXT := Color("#f1f5f8")
+const MUTED := Color("#91a6b7")
+const GOLD := Color("#edbd59")
+const GREEN := Color("#63c89a")
+const RED := Color("#e56f78")
+const SERVER := "wss://geo-battle-multiplayer.lunarphantom101.workers.dev/room/"
+
+var page := "war"
+var content: VBoxContainer
+var footer: HBoxContainer
+var status_label: Label
+var room_input: LineEdit
+var name_input: LineEdit
+var socket := WebSocketPeer.new()
+var connected := false
+var joining := false
+var room_code := ""
+var player_id := ""
+var player_name := "Commander"
+var selected_target := ""
+var battle_state: Dictionary = {}
+var event_log: Array[String] = []
+var selected_nation: Dictionary = {}
+var nation_grid: GridContainer
+var worker_url := SERVER
+
+func _ready() -> void:
+	selected_nation = GameState.selected_nation
+	_build_shell()
+	show_war()
+
+func _process(_delta: float) -> void:
+	if socket.get_ready_state() == WebSocketPeer.STATE_CONNECTING:
+		socket.poll()
+	elif socket.get_ready_state() == WebSocketPeer.STATE_OPEN:
+		socket.poll()
+		if not joining:
+			joining = true
+			_send({"type":"join","playerId":player_id,"name":player_name,"nation":str(selected_nation.get("id","india"))})
+		while socket.get_available_packet_count() > 0:
+			var packet := socket.get_packet().get_string_from_utf8()
+			var parsed = JSON.parse_string(packet)
+			if parsed is Dictionary:
+				_handle_server_message(parsed)
+	elif connected:
+		connected = false
+		joining = false
+		if status_label:
+			status_label.text = "DISCONNECTED · RECONNECT OR JOIN AGAIN"
+
+func _build_shell() -> void:
+	var background := ColorRect.new()
+	background.color = BG
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(background)
+	var root := VBoxContainer.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_theme_constant_override("separation", 0)
+	add_child(root)
+	var top := HBoxContainer.new()
+	top.custom_minimum_size.y = 58
+	top.add_theme_constant_override("margin_left", 16)
+	top.add_theme_constant_override("margin_right", 16)
+	top.add_theme_constant_override("margin_top", 8)
+	top.add_theme_constant_override("margin_bottom", 8)
+	root.add_child(top)
+	var logo := Label.new()
+	logo.text = "⚔  GEO BATTLE"
+	logo.add_theme_font_size_override("font_size", 19)
+	logo.add_theme_color_override("font_color", GOLD)
+	logo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(logo)
+	status_label = Label.new()
+	status_label.text = "● WORLD WAR"
+	status_label.add_theme_font_size_override("font_size", 10)
+	status_label.add_theme_color_override("font_color", GREEN)
+	top.add_child(status_label)
+	var divider := ColorRect.new()
+	divider.color = LINE
+	divider.custom_minimum_size.y = 1
+	root.add_child(divider)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	root.add_child(scroll)
+	content = VBoxContainer.new()
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation", 12)
+	content.add_theme_constant_override("margin_left", 14)
+	content.add_theme_constant_override("margin_right", 14)
+	content.add_theme_constant_override("margin_top", 16)
+	content.add_theme_constant_override("margin_bottom", 20)
+	scroll.add_child(content)
+	var rule := ColorRect.new()
+	rule.color = LINE
+	rule.custom_minimum_size.y = 1
+	root.add_child(rule)
+	footer = HBoxContainer.new()
+	footer.custom_minimum_size.y = 58
+	footer.add_theme_constant_override("separation", 4)
+	footer.add_theme_constant_override("margin_left", 5)
+	footer.add_theme_constant_override("margin_right", 5)
+	footer.add_theme_constant_override("margin_top", 5)
+	footer.add_theme_constant_override("margin_bottom", 5)
+	root.add_child(footer)
+	_add_nav("⚔\nWAR", "war")
+	_add_nav("🌐\nNATION", "nation")
+	_add_nav("▣\nARSENAL", "arsenal")
+	_add_nav("★\nPROFILE", "profile")
+
+func _add_nav(label_text: String, destination: String) -> void:
+	var button := Button.new()
+	button.text = label_text
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.custom_minimum_size.y = 48
+	button.add_theme_font_size_override("font_size", 10)
+	button.add_theme_color_override("font_color", GOLD if page == destination else MUTED)
+	button.add_theme_stylebox_override("normal", _style(PANEL, LINE, 7))
+	button.add_theme_stylebox_override("hover", _style(PANEL2, GOLD, 7))
+	button.pressed.connect(func(): _navigate(destination))
+	footer.add_child(button)
+
+func _navigate(destination: String) -> void:
+	page = destination
+	_build_shell()
+	match page:
+		"war": show_war()
+		"nation": show_nation()
+		"arsenal": show_arsenal()
+		"profile": show_profile()
+
+func _clear() -> void:
+	for child in content.get_children():
+		child.queue_free()
+
+func _label(value: String, size := 14, color := TEXT) -> Label:
+	var label := Label.new()
+	label.text = value
+	label.add_theme_font_size_override("font_size", size)
+	label.add_theme_color_override("font_color", color)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return label
+
+func _style(fill: Color, border: Color, radius := 9) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = fill
+	box.border_color = border
+	box.set_border_width_all(1)
+	box.set_corner_radius_all(radius)
+	box.content_margin_left = 12
+	box.content_margin_right = 12
+	box.content_margin_top = 10
+	box.content_margin_bottom = 10
+	return box
+
+func _panel() -> PanelContainer:
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", _style(PANEL, LINE))
+	return panel
+
+func _button(label_text: String, action: Callable, primary := false) -> Button:
+	var button := Button.new()
+	button.text = label_text
+	button.custom_minimum_size.y = 46
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.add_theme_font_size_override("font_size", 12)
+	button.add_theme_color_override("font_color", BG if primary else TEXT)
+	button.add_theme_stylebox_override("normal", _style(GOLD if primary else PANEL2, GOLD if primary else LINE, 8))
+	button.add_theme_stylebox_override("hover", _style(Color("#ffcf72") if primary else Color("#203b50"), GOLD, 8))
+	button.pressed.connect(action)
+	return button
+
+func _heading(kicker: String, title: String, note: String) -> void:
+	content.add_child(_label(kicker, 10, GOLD))
+	content.add_child(_label(title, 26, TEXT))
+	content.add_child(_label(note, 12, MUTED))
+
+func _card(title: String, value: String, note: String) -> PanelContainer:
+	var panel := _panel()
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 5)
+	panel.add_child(stack)
+	stack.add_child(_label(title, 9, MUTED))
+	stack.add_child(_label(value, 20, TEXT))
+	stack.add_child(_label(note, 10, GOLD))
+	return panel
+
+func show_war() -> void:
+	_clear()
+	if not battle_state.is_empty() and bool(battle_state.get("started", false)):
+		_show_live_battle()
+		return
+	_heading("WORLD WAR  ·  ONLINE MULTIPLAYER", "Battle of Nations", "Choose your nation, join a world battle, and fight for the last commander standing.")
+	var hero := _panel()
+	hero.add_theme_stylebox_override("panel", _style(Color("#142b3c"), GOLD, 12))
+	var hero_stack := VBoxContainer.new()
+	hero_stack()
+	hero.add_child(hero_stack)
+	hero_stack.add_child(_label("GLOBAL BATTLEFIELD", 10, GOLD))
+	hero_stack.add_child(_label("One nation. One commander. One battlefield.", 18, TEXT))
+	hero_stack.add_child(_label("Up to 6 real players · turn-based attacks · weapons · shields · medkits", 11, MUTED))
+	content.add_child(hero)
+	content.add_child(_label("YOUR NATION", 10, GOLD))
+	var chosen := selected_nation if not selected_nation.is_empty() else GameState.NATIONS[2]
+	var nation_button := _button("%s  %s  ·  CHANGE NATION" % [str(chosen.get("flag","🌐")), str(chosen.get("name","SELECT NATION"))], func(): _navigate("nation"))
+	content.add_child(nation_button)
+	content.add_child(_label("MULTIPLAYER ROOM", 10, GOLD))
+	var form := _panel()
+	var form_stack := VBoxContainer.new()
+	form_stack.add_theme_constant_override("separation", 8)
+	form.add_child(form_stack)
+	name_input = LineEdit.new()
+	name_input.placeholder_text = "Commander name"
+	name_input.text = player_name
+	name_input.custom_minimum_size.y = 42
+	form_stack.add_child(name_input)
+	room_input = LineEdit.new()
+	room_input.placeholder_text = "Room code (4–8 characters)"
+	room_input.max_length = 8
+	room_input.text = room_code
+	room_input.custom_minimum_size.y = 42
+	form_stack.add_child(room_input)
+	var room_actions := HBoxContainer.new()
+	room_actions.add_theme_constant_override("separation", 8)
+	form_stack.add_child(room_actions)
+	room_actions.add_child(_button("CREATE ROOM", _create_room, true))
+	room_actions.add_child(_button("JOIN ROOM", _join_room))
+	content.add_child(form)
+	content.add_child(_label("SERVER STATUS", 10, GOLD))
+	content.add_child(_label(status_label.text, 11, GREEN if connected else MUTED))
+	if not event_log.is_empty():
+		content.add_child(_label("BATTLE FEED", 10, GOLD))
+		for item in event_log:
+			content.add_child(_label("• " + item, 11, MUTED))
+	content.add_child(_label("Room capacity: 6 players. Host starts when at least 2 players have joined.", 10, MUTED))
+
+func _create_room() -> void:
+	room_code = str(randi_range(1000, 9999))
+	room_input.text = room_code
+	_join_room()
+
+func _join_room() -> void:
+	if socket.get_ready_state() == WebSocketPeer.STATE_OPEN or socket.get_ready_state() == WebSocketPeer.STATE_CONNECTING:
+		return
+	room_code = room_input.text.strip_edges().to_upper()
+	if room_code.length() < 4:
+		status_label.text = "ENTER A ROOM CODE"
+		return
+	player_name = name_input.text.strip_edges()
+	if player_name.is_empty():
+		player_name = "Commander"
+	player_id = str(Time.get_ticks_usec()) + str(randi_range(100, 999))
+	joining = false
+	connected = false
+	battle_state.clear()
+	var error := socket.connect_to_url(SERVER + room_code)
+	if error != OK:
+		status_label.text = "CONNECTION FAILED · TRY AGAIN"
+		return
+	status_label.text = "CONNECTING TO ROOM " + room_code
+
+func _send(message: Dictionary) -> void:
+	if socket.get_ready_state() == WebSocketPeer.STATE_OPEN:
+		socket.send_text(JSON.stringify(message))
+
+func _handle_server_message(message: Dictionary) -> void:
+	match str(message.get("type", "")):
+		"state":
+			battle_state = message
+			connected = true
+			status_label.text = "● ROOM " + room_code + " · ONLINE"
+			if page == "war":
+				show_war()
+		"system":
+			event_log.push_front(str(message.get("message", "")))
+			while event_log.size() > 8:
+				event_log.pop_back()
+			if page == "war" and not battle_state.get("started", false):
+				show_war()
+		"error":
+			status_label.text = "⚠ " + str(message.get("message", "SERVER ERROR"))
+			connected = false
+
+func _show_live_battle() -> void:
+	var players: Array = battle_state.get("players", [])
+	var started := bool(battle_state.get("started", false))
+	var finished := bool(battle_state.get("finished", false))
+	var current_id := str(battle_state.get("currentPlayerId", ""))
+	_heading("WORLD WAR  ·  ROOM " + room_code, "Battle arena", "ROUND %s  ·  %d / 6 COMMANDERS" % [str(battle_state.get("round", 1)), players.size()])
+	var state_panel := _panel()
+	var state_stack := VBoxContainer.new()
+	state_panel.add_child(state_stack)
+	state_stack.add_child(_label("BATTLE STATUS", 9, GOLD))
+	state_stack.add_child(_label("MATCH COMPLETE" if finished else ("YOUR TURN" if current_id == player_id else "COMMANDER TURN"), 18, GREEN if current_id == player_id else TEXT))
+	content.add_child(state_panel)
+	content.add_child(_label("COMMANDERS", 10, GOLD))
+	for p in players:
+		var card := _panel()
+		var row := VBoxContainer.new()
+		row.add_theme_constant_override("separation", 4)
+		card.add_child(row)
+		var nation := _nation_for_id(str(p.get("nation","")))
+		var head := "%s  %s  %s" % [str(nation.get("flag","🌐")), str(p.get("name","Commander")), "YOU" if str(p.get("playerId","")) == player_id else ""]
+		row.add_child(_label(head, 13, GOLD if str(p.get("playerId","")) == player_id else TEXT))
+		var health := int(p.get("health", 0))
+		var bar := ProgressBar.new()
+		bar.max_value = int(p.get("max", 100))
+		bar.value = health
+		bar.show_percentage = false
+		bar.custom_minimum_size.y = 10
+		row.add_child(bar)
+		row.add_child(_label("HP %d  ·  KILLS %d  ·  %s" % [health, int(p.get("kills",0)), "ELIMINATED" if not bool(p.get("alive",false)) else ("SHIELDED" if bool(p.get("shield",false)) else "ACTIVE")], 9, MUTED))
+		if started and current_id == player_id and bool(p.get("alive",false)) == false:
+			pass
+		elif started and current_id == player_id and bool(p.get("alive",false)) and str(p.get("playerId","")) != player_id and bool(p.get("alive",false)):
+			var target_id := str(p.get("playerId",""))
+			row.add_child(_button("TARGET THIS NATION" if selected_target != target_id else "TARGET SELECTED", func(): _select_target(target_id)))
+		content.add_child(card)
+	if not started:
+		if str(battle_state.get("hostId","")) == player_id:
+			content.add_child(_button("START WORLD BATTLE", func(): _send({"type":"start"}), true))
+		else:
+			content.add_child(_label("Waiting for the room host to start the battle…", 11, MUTED))
+	elif not finished and current_id == player_id:
+		content.add_child(_label("SELECT WEAPON", 10, GOLD))
+		var weapons := HBoxContainer.new()
+		weapons.add_theme_constant_override("separation", 7)
+		weapons.add_child(_button("RIFLE\n18 DMG", func(): _attack("rifle"), true))
+		weapons.add_child(_button("SNIPER\n34 DMG", func(): _attack("sniper")))
+		weapons.add_child(_button("ARTILLERY\n27 DMG", func(): _attack("artillery")))
+		content.add_child(weapons)
+		var support := HBoxContainer.new()
+		support.add_theme_constant_override("separation", 7)
+		support.add_child(_button("SHIELD", func(): _send({"type":"shield"})))
+		support.add_child(_button("MEDKIT", func(): _send({"type":"medkit"})))
+		content.add_child(support)
+	elif finished:
+		content.add_child(_button("BACK TO WORLD WAR", func(): battle_state.clear(); show_war(), true))
+	else:
+		content.add_child(_label("Waiting for the active commander…", 11, MUTED))
+	if not event_log.is_empty():
+		content.add_child(_label("BATTLE LOG", 10, GOLD))
+		for entry in event_log:
+			content.add_child(_label("• " + entry, 10, MUTED))
+	content.add_child(_button("LEAVE ROOM", _leave_room))
+
+func _select_target(target_id: String) -> void:
+	selected_target = target_id
+	show_war()
+
+func _attack(weapon: String) -> void:
+	if selected_target.is_empty():
+		status_label.text = "SELECT AN ENEMY COMMANDER FIRST"
+		return
+	_send({"type":"attack","weapon":weapon,"targetId":selected_target})
+
+func _leave_room() -> void:
+	_send({"type":"leave"})
+	socket.close()
+	connected = false
+	joining = false
+	battle_state.clear()
+	show_war()
+
+func _nation_for_id(nation_id: String) -> Dictionary:
+	for nation in GameState.NATIONS:
+		if str(nation.id) == nation_id:
+			return nation
+	return {"id":nation_id,"name":nation_id.to_upper(),"flag":"🌐"}
+
+func show_nation() -> void:
+	_clear()
+	_heading("NATION IDENTITY", "Choose your nation", "Your flag represents you in the world battle. Select a nation before joining a room.")
+	for nation in GameState.NATIONS:
+		var panel := _panel()
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		panel.add_child(row)
+		row.add_child(_label(str(nation.flag), 28, TEXT))
+		var details := VBoxContainer.new()
+		details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		details.add_child(_label(str(nation.name), 12, TEXT))
+		details.add_child(_label(str(nation.description), 10, MUTED))
+		row.add_child(details)
+		var select := _button("SELECT", func(): _choose_nation(nation))
+		select.custom_minimum_size.x = 86
+		row.add_child(select)
+		content.add_child(panel)
+	content.add_child(_button("BACK TO WORLD WAR", func(): _navigate("war"), true))
+
+func _choose_nation(nation: Dictionary) -> void:
+	GameState.select_nation(nation)
+	selected_nation = nation
+	_navigate("war")
+
+func show_arsenal() -> void:
+	_clear()
+	_heading("COUNTRY MILITARY", "Arsenal & upgrades", "Manage your weapons and improve your nation's military power.")
+	content.add_child(_card("AVAILABLE COINS", str(GameState.resources), "EARNED FROM BATTLES / CURRENT LOCAL BUILD"))
+	for weapon in GameState.WEAPONS:
+		var panel := _panel()
+		var stack := VBoxContainer.new()
+		panel.add_child(stack)
+		stack.add_child(_label(str(weapon.name), 15, GOLD))
+		stack.add_child(_label("%d BASE DAMAGE  ·  %d AMMO" % [int(weapon.damage), int(weapon.ammo)], 11, TEXT))
+		stack.add_child(_label(str(weapon.detail), 10, MUTED))
+		content.add_child(panel)
+	var upgrades := _panel()
+	var up_stack := VBoxContainer.new()
+	upgrades.add_child(up_stack)
+	up_stack.add_child(_label("MILITARY UPGRADES", 11, GOLD))
+	up_stack.add_child(_label("Weapon power level %d / 3" % GameState.weapon_upgrade, 12, TEXT))
+	up_stack.add_child(_button("UPGRADE WEAPONS  ·  %d COINS" % GameState.upgrade_cost("weapon"), func(): GameState.buy_upgrade("weapon"); show_arsenal()))
+	up_stack.add_child(_label("Defence level %d / 3" % GameState.armour_upgrade, 12, TEXT))
+	up_stack.add_child(_button("UPGRADE DEFENCE  ·  %d COINS" % GameState.upgrade_cost("armour"), func(): GameState.buy_upgrade("armour"); show_arsenal()))
+	content.add_child(upgrades)
+
+func show_profile() -> void:
+	_clear()
+	_heading("COMMANDER RECORD", "Your profile", "Your local progression and battle record.")
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	content.add_child(grid)
+	grid.add_child(_card("NATION", str(selected_nation.get("flag","🌐")) + " " + str(selected_nation.get("name","NOT SELECTED")), "YOUR FLAG"))
+	grid.add_child(_card("RANK", GameState.commander_rank(), "LEVEL %d" % GameState.commander_level))
+	grid.add_child(_card("WINS", str(GameState.wins), "LOCAL RECORD"))
+	grid.add_child(_card("LOSSES", str(GameState.losses), "LOCAL RECORD"))
+	grid.add_child(_card("XP", str(GameState.commander_xp), "NEXT LEVEL %d XP" % GameState.xp_for_next_level()))
+	content.add_child(_label("Global rankings and persistent online profiles are not connected yet.", 10, MUTED))
+	content.add_child(_button("RETURN TO WORLD WAR", func(): _navigate("war"), true))
