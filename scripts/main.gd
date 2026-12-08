@@ -75,6 +75,7 @@ func _build_shell() -> void:
 	sidebar.add_child(_nav_button("SELECT NATION", show_nations))
 	sidebar.add_child(_nav_button("WORLD MAP", show_map))
 	sidebar.add_child(_nav_button("TERRITORY CAMPAIGN", show_campaign))
+	sidebar.add_child(_nav_button("ARMORY & UPGRADES", show_armory))
 	sidebar.add_child(_nav_button("BATTLE ARENA", show_battle))
 	sidebar.add_spacer(false)
 	sidebar.add_child(_label("BUILD  0.1.0  /  PROTOTYPE", 10, MUTED))
@@ -304,6 +305,54 @@ func show_campaign() -> void:
 		stack.add_child(action)
 	content.add_child(_button("RETURN TO WORLD MAP", show_map))
 
+func show_armory() -> void:
+	_clear_content()
+	_heading("FORCE MODERNIZATION  /  05", "Armory & upgrades", "Spend campaign supplies on permanent improvements. Each upgrade applies to every future battle.")
+	content.add_child(_card("AVAILABLE SUPPLIES", str(GameState.resources), "CAMPAIGN BALANCE"))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 14)
+	content.add_child(grid)
+	var weapon_panel := PanelContainer.new()
+	weapon_panel.custom_minimum_size = Vector2(270, 170)
+	weapon_panel.add_theme_stylebox_override("panel", _style(PANEL, ACCENT, 8))
+	grid.add_child(weapon_panel)
+	var weapon_stack := VBoxContainer.new()
+	weapon_stack.add_theme_constant_override("separation", 9)
+	weapon_panel.add_child(weapon_stack)
+	weapon_stack.add_child(_label("WEAPON SYSTEMS", 15, TEXT))
+	weapon_stack.add_child(_label("LEVEL %d / 3" % GameState.weapon_upgrade, 12, ACCENT))
+	weapon_stack.add_child(_label("+3 damage per level to all weapons", 11, MUTED))
+	var weapon_cost := GameState.upgrade_cost("weapon")
+	var weapon_button := _button("MAX LEVEL" if GameState.weapon_upgrade >= 3 else "UPGRADE  ·  %d SUPPLIES" % weapon_cost, _buy_weapon_upgrade, true)
+	weapon_button.disabled = GameState.weapon_upgrade >= 3 or GameState.resources < weapon_cost
+	weapon_stack.add_child(weapon_button)
+	var armour_panel := PanelContainer.new()
+	armour_panel.custom_minimum_size = Vector2(270, 170)
+	armour_panel.add_theme_stylebox_override("panel", _style(PANEL, GREEN, 8))
+	grid.add_child(armour_panel)
+	var armour_stack := VBoxContainer.new()
+	armour_stack.add_theme_constant_override("separation", 9)
+	armour_panel.add_child(armour_stack)
+	armour_stack.add_child(_label("FIELD ARMOUR", 15, TEXT))
+	armour_stack.add_child(_label("LEVEL %d / 3" % GameState.armour_upgrade, 12, GREEN))
+	armour_stack.add_child(_label("Reduce incoming damage by 2 per level", 11, MUTED))
+	var armour_cost := GameState.upgrade_cost("armour")
+	var armour_button := _button("MAX LEVEL" if GameState.armour_upgrade >= 3 else "UPGRADE  ·  %d SUPPLIES" % armour_cost, _buy_armour_upgrade, true)
+	armour_button.disabled = GameState.armour_upgrade >= 3 or GameState.resources < armour_cost
+	armour_stack.add_child(armour_button)
+	content.add_child(_label("NATION DOCTRINE  /  " + str(GameState.selected_nation.get("ability", "Select a nation to unlock its doctrine.")), 12, ACCENT))
+	content.add_child(_button("BACK TO CAMPAIGN", show_campaign))
+
+func _buy_weapon_upgrade() -> void:
+	GameState.buy_upgrade("weapon")
+	show_armory()
+
+func _buy_armour_upgrade() -> void:
+	GameState.buy_upgrade("armour")
+	show_armory()
+
 func _launch_territory_battle(territory_id: String) -> void:
 	GameState.start_battle(territory_id)
 	show_battle()
@@ -358,12 +407,12 @@ func _combatant_card(name: String, hp: int, friendly: bool) -> PanelContainer:
 	stack.add_child(_label(name, 12, TEXT))
 	stack.add_child(_label("UNIT INTEGRITY", 10, MUTED))
 	var bar := ProgressBar.new()
-	bar.max_value = 100
+	bar.max_value = GameState.max_player_hp() if friendly else 100
 	bar.value = hp
 	bar.show_percentage = false
 	bar.custom_minimum_size.y = 14
 	stack.add_child(bar)
-	stack.add_child(_label("%d / 100 HP" % hp, 15, GREEN if friendly else RED))
+	stack.add_child(_label("%d / %d HP" % [hp, GameState.max_player_hp() if friendly else 100], 15, GREEN if friendly else RED))
 	return panel
 
 func _fire(weapon_id: String) -> void:
