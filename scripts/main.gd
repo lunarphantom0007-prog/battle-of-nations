@@ -299,13 +299,14 @@ func show_campaign() -> void:
 		stack.add_child(_label(str(territory.name), 14, TEXT))
 		stack.add_child(_label(str(territory.region), 10, MUTED))
 		var status_color := GREEN if owned else (RED if territory.owner != "" else ACCENT)
-		stack.add_child(_label("%s  ·  +%d SUPPLY" % [GameState.territory_status(territory), int(territory.income)], 10, status_color))
+		stack.add_child(_label("%s  ·  %s" % [GameState.territory_status(territory), GameState.territory_owner_name(territory)], 10, status_color))
+		stack.add_child(_label("+%d SUPPLY / TURN" % int(territory.income), 10, MUTED))
 		var action := _button("CONTROLLED" if owned else "ATTACK / CAPTURE", func(): _launch_territory_battle(str(territory.id)))
 		action.disabled = owned
 		action.custom_minimum_size.x = 0
 		stack.add_child(action)
 	content.add_child(_button("ADVANCE CAMPAIGN TURN  →", _advance_campaign_turn, true))
-	content.add_child(_label("Controlled regions generate recurring supplies. Enemy raids occur every third campaign turn.", 11, MUTED))
+	content.add_child(_label("Your regions generate supplies each turn. Rival nations expand every second turn; raids strike every third turn.", 11, MUTED))
 	content.add_child(_button("RETURN TO WORLD MAP", show_map))
 
 func _advance_campaign_turn() -> void:
