@@ -306,7 +306,7 @@ func show_campaign() -> void:
 		action.custom_minimum_size.x = 0
 		stack.add_child(action)
 	content.add_child(_button("ADVANCE CAMPAIGN TURN  →", _advance_campaign_turn, true))
-	content.add_child(_label("Your regions generate supplies each turn. Rival nations expand every second turn; raids strike every third turn.", 11, MUTED))
+	content.add_child(_label("RIVAL CONTROL: %d REGIONS  ·  Your regions earn supplies each turn; rivals expand every second turn and raid every third turn." % GameState.rival_territory_count(), 11, MUTED))
 	content.add_child(_button("RETURN TO WORLD MAP", show_map))
 
 func _advance_campaign_turn() -> void:
@@ -432,5 +432,5 @@ func _defend() -> void:
 	show_battle()
 
 func _restart_battle() -> void:
-	GameState.start_battle()
+	GameState.start_battle(GameState.selected_target_id)
 	show_battle()
