@@ -35,9 +35,13 @@ async function waitFor(clients, predicate, label) {
 const clients = Array.from({ length: 6 }, (_, i) => connect("Commander" + (i + 1), "smoke-player-" + (i + 1)));
 const overflow = connect("ExtraCommander", "smoke-player-7");
 try {
-  await Promise.all([...clients, overflow].map(c => c.join()));
+  for (let i = 0; i < clients.length; i++) {
+    await clients[i].join();
+    await waitFor(clients.slice(0, i + 1), m => m.type === "state" && m.players?.length === i + 1, "player " + (i + 1) + " joining");
+  }
   const joined = await waitFor(clients, m => m.type === "state" && m.players?.length === 6, "six-player room state");
   console.log("Six real WebSocket clients joined:", joined.players.map(p => p.name).join(", "));
+  await overflow.join();
   const fullRoomError = await waitFor([overflow], m => m.type === "error" && m.message.includes("Room is full"), "7th-player capacity rejection");
   console.log("Room capacity check passed:", fullRoomError.message);
   const host = clients.find(c => c.playerId === joined.hostId);
