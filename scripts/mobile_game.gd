@@ -128,6 +128,9 @@ func _add_nav(label_text: String, destination: String) -> void:
 
 func _navigate(destination: String) -> void:
 	page = destination
+	for child in get_children():
+		remove_child(child)
+		child.queue_free()
 	_build_shell()
 	match page:
 		"war": show_war()
