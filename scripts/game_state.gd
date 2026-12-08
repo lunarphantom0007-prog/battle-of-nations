@@ -124,8 +124,7 @@ func territory_status(territory: Dictionary) -> String:
 	return "HOSTILE"
 
 func start_battle(target_id := "") -> void:
-	if not selected_nation.is_empty() and target_id != "":
-		selected_target_id = target_id
+	selected_target_id = target_id
 	player_hp = max_player_hp()
 	var target_is_hostile := false
 	for territory in territories:
@@ -269,6 +268,13 @@ func territory_owner_name(territory: Dictionary) -> String:
 		if str(nation.id) == owner_id:
 			return str(nation.name)
 	return "UNKNOWN FACTION"
+
+func rival_territory_count() -> int:
+	var count := 0
+	for territory in territories:
+		if str(territory.owner) != "" and not is_player_territory(territory):
+			count += 1
+	return count
 
 func controlled_territory_count() -> int:
 	var count := 0
